@@ -365,10 +365,11 @@ section{padding:clamp(56px,8vw,90px) 6vw;position:relative;scroll-margin-top:var
   .hero-text > :nth-child(4){animation-delay:.24s;}
   .hero-text > :nth-child(5){animation-delay:.32s;}
 }
-/* Phones and tablets: cube on top, text under it, both centred */
+/* Phones and tablets: cube on top, text under it, both centred. The hero is as tall as its content,
+   so the next section follows straight after it (no empty screen). */
 @media (max-width:1023.98px){
   :root{--cube:min(52vw, 32vh, 360px);}
-  .hero-sticky{gap:calc(var(--cube) * .28);}
+  .hero-sticky{gap:calc(var(--cube) * .28);min-height:0;padding-bottom:56px;}
 }
 /* Desktop: text on the left, cube on the right */
 @media (min-width:1024px){
@@ -432,6 +433,7 @@ section{padding:clamp(56px,8vw,90px) 6vw;position:relative;scroll-margin-top:var
 
 .grid-3,.grid-4{display:grid;gap:24px;max-width:1200px;margin:0 auto;}
 .grid-3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));}
+@media (min-width:900px){.grid-3{grid-template-columns:repeat(3,1fr);}}   /* 9 services = 3 x 3, never 4-4-1 */
 .grid-4{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));}
 .svc-card{display:flex;flex-direction:column;}
 .svc-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:18px;}
@@ -827,7 +829,7 @@ html:not(.js) .wa-form,html:not(.js) .form-note{display:none;}
 /* Desktop: the hero holds while the cube docks into the rail tile (the page's one peak). */
 @media (min-width:1024px){
   html.motion .hero{
-    height:165vh;
+    height:140vh;
     /* same look as the 100vh original: explicit radius instead of the (now taller) box's corner */
     background:radial-gradient(circle 113vh at 50% 20vh, #152042 0%, #0b1020 60%, #05070f 100%);
   }
@@ -854,7 +856,22 @@ html.motion .reveal--right{transform:translate3d(72px,24px,0);}
 @media (max-width:767.98px){
   html.motion .reveal--left,html.motion .reveal--right{transform:translate3d(0,40px,0);}
 }
+/* One motion per section, never the same type twice in a row:
+   stats fade + count, features rise, services tilt, pricing fans out, coverage rows fade, payment lifts,
+   about converges, reviews rise, FAQ slides, complaint rises, CTA zooms, contact converges. */
+html.motion .reveal--fade{transform:none;}
+html.motion .reveal--tilt{transform:perspective(900px) translate3d(0,30px,-120px) rotateX(24deg);transform-origin:50% 0;}
+html.motion .reveal--fan{transform:translate3d(calc(var(--off,0) * -55%),36px,0) rotate(calc(var(--off,0) * 5deg)) scale(.94);}
+html.motion .reveal--slide{transform:translate3d(-56px,0,0);}
+html.motion .reveal--rise{transform:translate3d(0,90px,0);}
+html.motion .reveal--zoom{transform:scale(.88);}
+@media (max-width:767.98px){
+  html.motion .reveal--fan{transform:translate3d(0,40px,0) scale(.97);}
+  html.motion .reveal--slide{transform:translate3d(-28px,0,0);}
+}
 html.motion .reveal.is-in{opacity:1;transform:none;}
+/* Coverage zones fade in row by row the first time the list is reached */
+html.motion .zone-grid.rows-pending .zone{opacity:0;}
 
 /* ===== Back to top ===== */
 .to-top{

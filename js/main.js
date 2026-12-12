@@ -272,8 +272,9 @@
         const lift = e > 0.001 && hand < 1;            // above header/rail only while in flight
         if (lift !== lifted) { lifted = lift; hero.classList.toggle('is-lifted', lift); }
         if (tileImg) tileImg.style.opacity = String(0.28 + 0.72 * hand); // ghost logo until the cube lands
-        text.style.transform = `translate3d(0,${(-70 * k).toFixed(2)}px,0) scale(${(1 - 0.06 * k).toFixed(4)})`;
-        text.style.opacity = String(1 - clamp(k / 0.55));
+        // The text stays readable through the hold and simply scrolls away after it: no empty screen.
+        text.style.transform = `translate3d(0,${(-36 * k).toFixed(2)}px,0)`;
+        text.style.opacity = String(1 - 0.2 * k);
         if (canvas) canvas.style.transform = `translate3d(0,${(-40 * k).toFixed(2)}px,0)`;
       } else {
         if (lifted) { lifted = false; hero.classList.remove('is-lifted'); }
@@ -304,6 +305,12 @@
 
   /* ===== Reveals: once per element, staggered, never re-hidden on scroll-up ===== */
   function initReveals() {
+    // Pricing fans out from the middle card: each card knows its distance from the centre.
+    document.querySelectorAll('.reveal--fan').forEach((el, i, all) => {
+      const off = i - (all.length - 1) / 2;
+      el.style.setProperty('--off', String(off));
+      el.style.setProperty('--d', `${Math.abs(off) * 90}ms`);
+    });
     document.querySelectorAll('[data-stagger]').forEach((group) => {
       const step = parseInt(group.dataset.stagger, 10) || 80;
       const start = parseInt(group.dataset.staggerStart, 10) || 0;
@@ -314,7 +321,10 @@
       el.classList.add('is-in');
       // Once finished, drop the reveal classes so hover transitions are snappy again.
       const delay = parseInt(el.style.getPropertyValue('--d'), 10) || 0;
-      setTimeout(() => el.classList.remove('reveal', 'is-in', 'reveal--depth', 'reveal--left', 'reveal--right'), delay + 1200);
+      setTimeout(() => {
+        el.classList.remove('is-in');
+        [...el.classList].filter((c) => c.startsWith('reveal')).forEach((c) => el.classList.remove(c));
+      }, delay + 1200);
     };
     if (reduce || !('IntersectionObserver' in window)) { els.forEach(done); return; }
     const io = new IntersectionObserver((entries) => {
@@ -501,6 +511,21 @@
       if (shown >= zones.length) input.focus(); // the button is gone: keep focus inside the section
     });
     input.addEventListener('input', () => render());
+    list.addEventListener('animationend', (e) => { if (e.target instanceof Element) e.target.classList.remove('is-new'); });
+    if (!reduce && 'IntersectionObserver' in window) {
+      list.classList.add('rows-pending');
+      const io = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        io.disconnect();
+        const cols = getComputedStyle(list).gridTemplateColumns.split(' ').length || 1;
+        zones.filter((z) => !z.hidden).forEach((z, i) => {
+          z.style.setProperty('--d', `${Math.floor(i / cols) * 90}ms`);
+          z.classList.add('is-new');
+        });
+        list.classList.remove('rows-pending');
+      }, { rootMargin: '0px 0px -10% 0px', threshold: 0.1 });
+      io.observe(list);
+    }
     input.addEventListener('keydown', (e) => { if (e.key === 'Escape' && input.value) { input.value = ''; render(); } });
     render();
   }
@@ -602,12 +627,50 @@
     });
   }
 
+  /* ===== Stats count-up (static under reduced motion; the real number is in the HTML) ===== */
+  function initCounters() {
+    const els = [...document.querySelectorAll('.stat-num[data-count]')];
+    if (reduce || !els.length || !('IntersectionObserver' in window)) return;
+    const fmt = (el, v) => {
+      const d = parseInt(el.dataset.decimals, 10) || 0;
+      return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) + (el.dataset.suffix || '');
+    };
+    els.forEach((el) => {
+      // Screen readers get the final number once; the animated digits are hidden from them.
+      const sr = document.createElement('span');
+      sr.className = 'sr-only';
+      sr.textContent = el.textContent;
+      el.after(sr);
+      el.setAttribute('aria-hidden', 'true');
+      el.dataset.final = el.textContent;
+      el.textContent = fmt(el, 0);
+    });
+    const run = (el) => {
+      const target = parseFloat(el.dataset.count), t0 = performance.now(), dur = 1600;
+      const step = (now) => {
+        const t = clamp((now - t0) / dur);
+        el.textContent = t < 1 ? fmt(el, target * (1 - Math.pow(1 - t, 3))) : el.dataset.final;
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        io.unobserve(entry.target);
+        run(entry.target);
+      }
+    }, { threshold: 0.6 });
+    els.forEach((el) => io.observe(el));
+  }
+
   root.classList.toggle('motion', !reduce);
   initCursor();
   const particles = initParticles();
   initNav();
   const scene = initScene();
   initReveals();
+  initCounters();
   initToTop();
   initPayments();
   initZones();
