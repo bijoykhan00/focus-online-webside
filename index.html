@@ -81,17 +81,17 @@
 </section>
 
 <section id="services" aria-labelledby="servicesTitle">
-  <h2 class="section-title" id="servicesTitle">Our Services</h2>
-  <div class="grid-3">
-    <article class="ceramic-card">
+  <h2 class="section-title reveal" id="servicesTitle">Our Services</h2>
+  <div class="grid-3" data-stagger="90">
+    <article class="ceramic-card reveal">
       <h3>Web Design</h3>
       <p>Modern, responsive and fast websites.</p>
     </article>
-    <article class="ceramic-card">
+    <article class="ceramic-card reveal">
       <h3>App Development</h3>
       <p>Android, iOS and cross-platform solutions.</p>
     </article>
-    <article class="ceramic-card">
+    <article class="ceramic-card reveal">
       <h3>Digital Marketing</h3>
       <p>SEO, social media and advertising services.</p>
     </article>
@@ -99,15 +99,15 @@
 </section>
 
 <section id="payment" aria-labelledby="paymentTitle">
-  <h2 class="section-title" id="paymentTitle">Payment</h2>
-  <div class="payment-box ceramic-card">
-    <div class="pay-buttons">
-      <button class="pay-btn pay-btn--bkash" type="button" data-provider="bkash">
+  <h2 class="section-title reveal" id="paymentTitle">Payment</h2>
+  <div class="payment-box ceramic-card reveal reveal--depth">
+    <div class="pay-buttons" data-stagger="110" data-stagger-start="260">
+      <button class="pay-btn pay-btn--bkash reveal" type="button" data-provider="bkash">
         <span class="pay-chip"><img src="assets/bkash-com-brandmark.svg" alt="" width="122" height="54" loading="lazy" decoding="async"></span>
         <span class="pay-label">Pay with bKash</span>
         <span class="pay-spin" aria-hidden="true"></span>
       </button>
-      <button class="pay-btn pay-btn--nagad" type="button" data-provider="nagad">
+      <button class="pay-btn pay-btn--nagad reveal" type="button" data-provider="nagad">
         <span class="pay-chip"><img src="assets/nagad-com-bd-brandmark.png" alt="" width="2400" height="1086" loading="lazy" decoding="async"></span>
         <span class="pay-label">Pay with Nagad</span>
         <span class="pay-spin" aria-hidden="true"></span>
@@ -117,14 +117,14 @@
 </section>
 
 <section id="contact" aria-labelledby="contactTitle">
-  <h2 class="section-title" id="contactTitle">Contact</h2>
+  <h2 class="section-title reveal" id="contactTitle">Contact</h2>
   <div class="contact-grid">
-    <article class="ceramic-card contact-card">
+    <article class="ceramic-card contact-card reveal reveal--left">
       <h3>Abdul Aziz</h3>
       <p>Chief Executive Officer (CEO)</p>
       <span class="role-tag">CEO &amp; Founder</span>
     </article>
-    <article class="ceramic-card contact-card">
+    <article class="ceramic-card contact-card reveal reveal--right">
       <h3>Website Designer</h3>
       <p>UI/UX &amp; Frontend Developer</p>
       <a href="https://www.facebook.com/Bijoykhan0007" target="_blank" rel="noopener noreferrer">Facebook Profile<span class="sr-only"> (opens in a new tab)</span></a>
@@ -138,6 +138,14 @@
 <footer class="site-footer">
   <p>&copy; <span id="year">2026</span> Focus Online. All rights reserved.</p>
 </footer>
+
+<button class="to-top" type="button" aria-label="Back to top">
+  <span class="to-top-ring" aria-hidden="true">
+    <span class="ring-half ring-r"><i></i></span>
+    <span class="ring-half ring-l"><i></i></span>
+  </span>
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
 
 <div class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 

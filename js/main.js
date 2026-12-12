@@ -203,6 +203,185 @@
     });
   }
 
+  /* ===== Hero scene: the logo cube =====
+     Idle: the cube spins and bobs. Desktop (>=1024px): scrolling through the pinned hero slows it, turns its
+     front face to the viewer and docks it into the rail tile; scrolling back up flies it home.
+     Mobile: the cube stays in the hero and drifts back in depth (no dock: it would get too small to see).
+     All writes are transform/opacity. One rAF loop, which sleeps when the hero is offscreen and still. */
+  function initScene() {
+    const hero = document.getElementById('home');
+    const anchor = hero && hero.querySelector('.cube-anchor');
+    const mover = hero && hero.querySelector('.cube-mover');
+    const cube = hero && hero.querySelector('.cube');
+    const text = hero && hero.querySelector('.hero-text');
+    const canvas = hero && hero.querySelector('.hero-particles');
+    const tile = document.querySelector('.nav-tile');
+    const tileImg = tile && tile.querySelector('img');
+    if (!hero || !anchor || !mover || !cube || !text) return { refresh() {} };
+
+    const mqDesktop = window.matchMedia('(min-width: 1024px)');
+    const PERSPECTIVE = 1200;     // must match .cube-mover perspective
+    const SPIN = 26;              // deg per second when idle (about one turn in 14s, like the original)
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2); // in-out: the dock uses the whole hold
+
+    let spin = -30, last = performance.now(), lastY = window.scrollY;
+    let rafId = 0, heroOnScreen = true, lifted = false;
+
+    function clearStyles() {
+      for (const el of [mover, cube, text, canvas, tileImg]) if (el) { el.style.transform = ''; el.style.opacity = ''; }
+      lifted = false;
+      hero.classList.remove('is-lifted');
+    }
+
+    function frame(now) {
+      rafId = 0;
+      if (reduce) { clearStyles(); return; }
+      const dt = Math.min(0.064, (now - last) / 1000);
+      last = now;
+      const y = window.scrollY, vh = window.innerHeight;
+      const dy = y - lastY;
+      lastY = y;
+      const desktop = mqDesktop.matches && !!tile;
+      // Reads first (layout), writes after: no forced style recalculation mid-frame.
+      const a = anchor.getBoundingClientRect();   // untransformed parent: true layout position
+      const t = desktop ? tile.getBoundingClientRect() : null;
+      // k: progress through the hero. Desktop = through the pinned travel; mobile = hero height.
+      const travel = desktop ? Math.max(1, hero.offsetHeight - vh) : Math.max(1, hero.offsetHeight);
+      const k = clamp(y / travel);
+      const e = desktop ? ease(clamp(k / 0.9)) : 0;
+
+      // Spin: idle speed fades out as the dock progresses; scrolling adds a little turn of its own.
+      spin += (dt * SPIN + dy * 0.12) * (1 - e);
+      if (e > 0) {
+        const front = Math.round(spin / 360) * 360;           // nearest logo-forward angle
+        spin += (front - spin) * Math.min(1, dt * 9 * e);     // pulled home harder as it docks
+      }
+      const bob = Math.sin(now / 2000) * 12 * (1 - e);
+      const tilt = (-8 + Math.sin(now / 2600) * 14) * (1 - e);
+      cube.style.transform = `translate3d(0,${bob.toFixed(2)}px,0) rotateX(${tilt.toFixed(2)}deg) rotateY(${spin.toFixed(2)}deg)`;
+
+      if (desktop) {
+        const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+        const tx = t.left + t.width / 2, ty = t.top + t.height / 2;
+        // The front face is magnified by perspective; scale so it lands exactly on the tile.
+        const mag = PERSPECTIVE / (PERSPECTIVE - a.width / 2);
+        const s = 1 + (t.width / (a.width * mag) - 1) * e;
+        mover.style.transform = `translate3d(${((tx - ax) * e).toFixed(2)}px,${((ty - ay) * e).toFixed(2)}px,0) scale(${s.toFixed(4)})`;
+        const hand = clamp((e - 0.9) / 0.1);           // last 10%: cube hands over to the tile
+        mover.style.opacity = String(1 - hand);
+        const lift = e > 0.001 && hand < 1;            // above header/rail only while in flight
+        if (lift !== lifted) { lifted = lift; hero.classList.toggle('is-lifted', lift); }
+        if (tileImg) tileImg.style.opacity = String(hand);
+        text.style.transform = `translate3d(0,${(-70 * k).toFixed(2)}px,0) scale(${(1 - 0.06 * k).toFixed(4)})`;
+        text.style.opacity = String(1 - clamp(k / 0.55));
+        if (canvas) canvas.style.transform = `translate3d(0,${(-40 * k).toFixed(2)}px,0)`;
+      } else {
+        if (lifted) { lifted = false; hero.classList.remove('is-lifted'); }
+        // Three planes at three rates: particles (far) lag most, the cube lags less, the text leads.
+        // Small lag + shrink so the cube recedes without ever sliding into the headline.
+        mover.style.transform = `translate3d(0,${(k * vh * 0.12).toFixed(2)}px,0) scale(${(1 - 0.18 * k).toFixed(4)})`;
+        mover.style.opacity = String(1 - 0.85 * clamp((k - 0.45) / 0.55));
+        if (tileImg) tileImg.style.opacity = '';
+        text.style.transform = `translate3d(0,${(-k * vh * 0.05).toFixed(2)}px,0)`;
+        text.style.opacity = String(1 - clamp((k - 0.25) / 0.5));
+        if (canvas) canvas.style.transform = `translate3d(0,${(k * vh * 0.45).toFixed(2)}px,0)`;
+      }
+
+      // Keep running while the idle spin is visible or the dock is still settling.
+      const settling = desktop && e > 0 && Math.abs(spin - Math.round(spin / 360) * 360) > 0.05;
+      if ((heroOnScreen && !document.hidden) || settling) rafId = requestAnimationFrame(frame);
+    }
+
+    const kick = () => { if (!rafId) { last = performance.now(); rafId = requestAnimationFrame(frame); } };
+    new IntersectionObserver(([entry]) => { heroOnScreen = entry.isIntersecting; kick(); }).observe(hero);
+    document.addEventListener('visibilitychange', kick);
+    window.addEventListener('scroll', kick, { passive: true });
+    window.addEventListener('resize', kick);
+    mqDesktop.addEventListener('change', kick);
+    if (!reduce) kick();
+    return { refresh: () => { if (reduce) clearStyles(); else kick(); } };
+  }
+
+  /* ===== Reveals: once per element, staggered, never re-hidden on scroll-up ===== */
+  function initReveals() {
+    document.querySelectorAll('[data-stagger]').forEach((group) => {
+      const step = parseInt(group.dataset.stagger, 10) || 80;
+      const start = parseInt(group.dataset.staggerStart, 10) || 0;
+      [...group.querySelectorAll(':scope > .reveal')].forEach((el, i) => el.style.setProperty('--d', `${start + i * step}ms`));
+    });
+    const els = [...document.querySelectorAll('.reveal')];
+    const done = (el) => {
+      el.classList.add('is-in');
+      // Once finished, drop the reveal classes so hover transitions are snappy again.
+      const delay = parseInt(el.style.getPropertyValue('--d'), 10) || 0;
+      setTimeout(() => el.classList.remove('reveal', 'is-in', 'reveal--depth', 'reveal--left', 'reveal--right'), delay + 1200);
+    };
+    if (reduce || !('IntersectionObserver' in window)) { els.forEach(done); return; }
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        io.unobserve(entry.target);
+        done(entry.target);
+      }
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.15 });
+    els.forEach((el) => io.observe(el));
+  }
+
+  /* ===== Back to top: appears after the hero, ring fills with progress, cinematic eased return ===== */
+  function initToTop() {
+    const btn = document.querySelector('.to-top');
+    const hero = document.getElementById('home');
+    if (!btn || !hero) return;
+    const ringR = btn.querySelector('.ring-r i');
+    const ringL = btn.querySelector('.ring-l i');
+    let shown = false;
+
+    scrollReaders.push((y, max) => {
+      const show = y > hero.offsetHeight * 0.6;
+      if (show !== shown) { shown = show; btn.classList.toggle('is-visible', show); }
+      const p = clamp(y / max);
+      // Right half fills 0..50%, left half 50..100%. Base rotation 45deg hides each arc in its own half.
+      if (ringR) ringR.style.transform = `rotate(${45 + Math.min(p, 0.5) * 360}deg)`;
+      if (ringL) ringL.style.transform = `rotate(${45 + Math.max(0, p - 0.5) * 360}deg)`;
+    });
+
+    const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    let anim = 0;
+
+    function landHome() {
+      const main = document.getElementById('main');
+      if (main) main.focus({ preventScroll: true }); // keyboard users continue from the top
+    }
+
+    btn.addEventListener('click', () => {
+      if (reduce) {
+        root.style.scrollBehavior = 'auto';
+        window.scrollTo(0, 0);
+        root.style.scrollBehavior = '';
+        landHome();
+        return;
+      }
+      cancelAnimationFrame(anim);
+      const from = window.scrollY;
+      if (from <= 0) return;
+      const dur = clamp(900 + from / window.innerHeight * 120, 1000, 1500);
+      const t0 = performance.now();
+      const stop = () => { cancelAnimationFrame(anim); anim = 0; cleanup(); };
+      const events = ['wheel', 'touchstart', 'keydown'];
+      const cleanup = () => { events.forEach((ev) => window.removeEventListener(ev, stop)); root.style.scrollBehavior = ''; };
+      // The visitor can take over at any time: wheel, touch or a key stops the return.
+      events.forEach((ev) => window.addEventListener(ev, stop, { passive: true }));
+      root.style.scrollBehavior = 'auto'; // CSS smooth scrolling would fight the per-frame scrollTo
+      const step = (now) => {
+        const t = clamp((now - t0) / dur);
+        window.scrollTo(0, Math.round(from * (1 - easeInOut(t))));
+        if (t < 1) anim = requestAnimationFrame(step);
+        else { anim = 0; cleanup(); landHome(); }
+      };
+      anim = requestAnimationFrame(step);
+    });
+  }
+
   /* ===== Payments: bKash and Nagad =====
      The frontend only ASKS the server to create a payment. Amount, invoice and all keys live on the server.
      Success is never shown here: it is only real after the server verifies the payment with bKash/Nagad. */
@@ -280,14 +459,20 @@
     buttons.forEach((btn) => btn.addEventListener('click', () => start(btn)));
   }
 
+  root.classList.toggle('motion', !reduce);
   initCursor();
   const particles = initParticles();
   initNav();
+  const scene = initScene();
+  initReveals();
+  initToTop();
   initPayments();
   runScrollReaders();
 
   mqReduce.addEventListener('change', () => {
     reduce = mqReduce.matches;
+    root.classList.toggle('motion', !reduce);
     if (particles) particles.update();
+    scene.refresh();
   });
 })();

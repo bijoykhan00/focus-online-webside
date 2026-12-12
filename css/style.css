@@ -238,7 +238,12 @@ html:not(.js) .scroll-progress{display:none;}
 
 /* ===== Hero ===== */
 section{padding:90px 6vw;position:relative;scroll-margin-top:var(--header-h);}
-.hero{padding:0;}
+/* The background lives on the section, not the sticky layer, so that layer can be lifted
+   above the header/rail while the cube docks without covering them. */
+.hero{
+  padding:0;
+  background:radial-gradient(circle at 50% 20vh, #152042 0%, #0b1020 60%, #05070f 100%);
+}
 .hero-sticky{
   position:relative;
   min-height:100vh;
@@ -246,10 +251,9 @@ section{padding:90px 6vw;position:relative;scroll-margin-top:var(--header-h);}
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:calc(var(--cube) * .3);
   padding:calc(var(--header-h) + 32px) 6vw 64px;
-  background:radial-gradient(circle at 50% 20%, #152042 0%, #0b1020 60%, #05070f 100%);
 }
 /* soft hand-off into the next section instead of a hard edge */
-.hero-sticky::after{
+.hero::after{
   content:"";position:absolute;left:0;right:0;bottom:0;height:120px;
   background:linear-gradient(to bottom, rgba(11,16,32,0), var(--navy));
   pointer-events:none;
@@ -261,7 +265,7 @@ section{padding:90px 6vw;position:relative;scroll-margin-top:var(--header-h);}
   width:var(--cube);height:var(--cube);
   flex:none;
 }
-.cube-mover{position:absolute;inset:0;perspective:1200px;}
+.cube-mover{position:absolute;inset:0;perspective:1200px;pointer-events:none;}
 .cube{
   position:absolute;inset:0;
   transform-style:preserve-3d;
@@ -428,7 +432,84 @@ section{padding:90px 6vw;position:relative;scroll-margin-top:var(--header-h);}
 
 @media (max-width:768px){
   .site-header{padding:0 20px;}
+  .site-footer{padding-bottom:104px;}   /* room for the back-to-top button */
 }
+
+/* ===== Scroll motion =====
+   html.motion is set by JS only when reduced motion is NOT requested. Without it (no JS, reduced motion)
+   every element below is simply visible and static. Only transform and opacity are animated. */
+
+/* Desktop: the hero holds while the cube docks into the rail tile (the page's one peak). */
+@media (min-width:1024px){
+  html.motion .hero{
+    height:165vh;
+    /* same look as the 100vh original: explicit radius instead of the (now taller) box's corner */
+    background:radial-gradient(circle 113vh at 50% 20vh, #152042 0%, #0b1020 60%, #05070f 100%);
+  }
+  html.motion .hero-sticky{position:sticky;top:0;height:100vh;min-height:0;}
+  /* Only while docking: the cube flies over the glass header and into the rail tile. */
+  .hero.is-lifted .hero-sticky{z-index:760;}
+  .hero.is-lifted .hero-particles{clip-path:inset(var(--header-h) 0 0 0);}
+}
+html.motion .cube-mover,html.motion .hero-text,html.motion .hero-particles{will-change:transform,opacity;}
+
+/* Reveals: fired once by IntersectionObserver, staggered via --d (set from JS, CSSOM only). */
+html.motion .reveal{
+  opacity:0;
+  transform:translate3d(0,48px,0) scale(.97);
+  transition:opacity .9s var(--ease-cine), transform 1.1s var(--ease-cine);
+  transition-delay:var(--d,0ms);
+}
+html.motion .reveal--depth{
+  transform:perspective(1000px) translate3d(0,40px,-160px) rotateX(14deg);
+  transform-origin:50% 100%;
+}
+html.motion .reveal--left{transform:translate3d(-72px,24px,0);}
+html.motion .reveal--right{transform:translate3d(72px,24px,0);}
+@media (max-width:767.98px){
+  html.motion .reveal--left,html.motion .reveal--right{transform:translate3d(0,40px,0);}
+}
+html.motion .reveal.is-in{opacity:1;transform:none;}
+
+/* ===== Back to top ===== */
+.to-top{
+  position:fixed;right:24px;bottom:24px;z-index:600;
+  width:58px;height:58px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--accent);cursor:pointer;
+  border:1px solid rgba(255,255,255,.1);
+  background:linear-gradient(145deg,#1b2440,#0f1630);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.15),
+    inset 0 -6px 14px rgba(0,0,0,.4),
+    0 10px 25px rgba(6,182,212,.35);
+  opacity:0;visibility:hidden;
+  transform:translate3d(0,24px,0) scale(.9);
+  transition:opacity .45s var(--ease-out), transform .6s var(--ease-cine), visibility 0s linear .6s;
+}
+.to-top.is-visible{
+  opacity:1;visibility:visible;transform:none;
+  transition:opacity .45s var(--ease-out), transform .6s var(--ease-cine), visibility 0s;
+}
+@media (hover:hover) and (pointer:fine){
+  .to-top.is-visible:hover{transform:translate3d(0,-3px,0);}
+}
+.to-top.is-visible:active{transform:scale(.96);}
+@media (max-width:768px){.to-top{right:16px;bottom:20px;}}
+.to-top svg{position:relative;width:22px;height:22px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none;}
+/* Progress ring built from two clipped half-rings, so it fills with transform only (no stroke animation). */
+.to-top-ring{position:absolute;inset:4px;pointer-events:none;}
+.to-top-ring::before{content:"";position:absolute;inset:0;border-radius:50%;border:2.5px solid rgba(255,255,255,.08);}
+.ring-half{position:absolute;top:0;width:50%;height:100%;overflow:hidden;}
+.ring-r{right:0;}
+.ring-l{left:0;}
+.ring-half i{
+  position:absolute;top:0;width:200%;height:100%;
+  border-radius:50%;border:2.5px solid transparent;
+  transform:rotate(45deg);
+}
+.ring-r i{right:0;border-left-color:var(--accent);border-bottom-color:var(--accent);}
+.ring-l i{left:0;border-top-color:var(--accent2);border-right-color:var(--accent2);}
 
 /* Reduced motion: no animation, everything readable and static */
 @media (prefers-reduced-motion:reduce){
