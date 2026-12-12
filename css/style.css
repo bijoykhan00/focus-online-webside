@@ -862,6 +862,7 @@ html:not(.js) .wa-form,html:not(.js) .form-note{display:none;}
 .contact-card{text-align:center;}
 .contact-card h3{margin-bottom:6px;color:#f1f5f9;}
 .contact-card p{margin-top:0;margin-bottom:10px;font-size:.92rem;}
+.contact-card .role-line{margin-bottom:2px;font-weight:600;color:#e2e8f0;}
 .contact-links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:4px 0 6px;}
 .contact-btn{
   display:inline-flex;align-items:center;gap:8px;min-height:44px;
