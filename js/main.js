@@ -271,7 +271,7 @@
         mover.style.opacity = String(1 - hand);
         const lift = e > 0.001 && hand < 1;            // above header/rail only while in flight
         if (lift !== lifted) { lifted = lift; hero.classList.toggle('is-lifted', lift); }
-        if (tileImg) tileImg.style.opacity = String(hand);
+        if (tileImg) tileImg.style.opacity = String(0.28 + 0.72 * hand); // ghost logo until the cube lands
         text.style.transform = `translate3d(0,${(-70 * k).toFixed(2)}px,0) scale(${(1 - 0.06 * k).toFixed(4)})`;
         text.style.opacity = String(1 - clamp(k / 0.55));
         if (canvas) canvas.style.transform = `translate3d(0,${(-40 * k).toFixed(2)}px,0)`;
