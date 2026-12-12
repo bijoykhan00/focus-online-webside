@@ -465,7 +465,7 @@ section{padding:clamp(56px,8vw,90px) 6vw;position:relative;scroll-margin-top:var
 .popular-tag{
   position:absolute;top:14px;right:14px;
   padding:4px 10px;border-radius:999px;
-  background:var(--accent2);color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.1em;
+  background:#6d28d9;color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.1em;   /* 7:1 (accent2 was 4.2:1) */
 }
 .price-top{padding:26px 22px 20px;background:linear-gradient(135deg,rgba(6,182,212,.16),rgba(139,92,246,.12));border-bottom:1px solid rgba(255,255,255,.07);}
 .plan-name{font-size:.85rem;font-weight:800;letter-spacing:.16em;color:#a5f3fc;}
