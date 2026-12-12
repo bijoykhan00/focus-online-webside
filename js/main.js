@@ -459,6 +459,52 @@
     buttons.forEach((btn) => btn.addEventListener('click', () => start(btn)));
   }
 
+  /* ===== Coverage zones: search + "load more" over the static list (readable without JS) =====
+     Only toggles the hidden attribute on existing items: no HTML is built from data. */
+  function initZones() {
+    const input = document.getElementById('zoneSearch');
+    const list = document.getElementById('zoneList');
+    const more = document.getElementById('zoneMore');
+    const status = document.getElementById('zoneStatus');
+    const empty = document.getElementById('zoneEmpty');
+    if (!input || !list || !more || !status || !empty) return;
+    const zones = [...list.querySelectorAll('.zone')];
+    const STEP = 15;
+    let shown = STEP;
+    const norm = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+    const names = zones.map((z) => norm(z.textContent));
+
+    function render(animateFrom = -1) {
+      const q = norm(input.value);
+      let visible = 0;
+      zones.forEach((z, i) => {
+        const show = q ? names[i].includes(q) : i < shown;
+        z.hidden = !show;
+        if (show) {
+          visible++;
+          if (!reduce && animateFrom > -1 && i >= animateFrom) {
+            z.style.setProperty('--d', `${(i - animateFrom) * 30}ms`);
+            z.classList.remove('is-new'); void z.offsetWidth; z.classList.add('is-new');
+          }
+        }
+      });
+      more.parentElement.hidden = !!q || shown >= zones.length;
+      empty.hidden = !q || visible > 0;
+      status.textContent = q
+        ? (visible ? `${visible} zone${visible === 1 ? '' : 's'} found` : 'No zone found')
+        : `Showing ${visible} of ${zones.length} zones`;
+    }
+    more.addEventListener('click', () => {
+      const from = shown;
+      shown = Math.min(zones.length, shown + STEP);
+      render(from);
+      if (shown >= zones.length) input.focus(); // the button is gone: keep focus inside the section
+    });
+    input.addEventListener('input', () => render());
+    input.addEventListener('keydown', (e) => { if (e.key === 'Escape' && input.value) { input.value = ''; render(); } });
+    render();
+  }
+
   root.classList.toggle('motion', !reduce);
   initCursor();
   const particles = initParticles();
@@ -467,6 +513,7 @@
   initReveals();
   initToTop();
   initPayments();
+  initZones();
   runScrollReaders();
 
   mqReduce.addEventListener('change', () => {

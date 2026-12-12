@@ -213,7 +213,177 @@
   </div>
 </section>
 
-<!--SECTIONS:pricing-coverage-->
+<section id="pricing" aria-labelledby="pricingTitle">
+  <div class="section-head">
+    <p class="eyebrow">Select Your Tier</p>
+    <h2 class="section-title" id="pricingTitle">Choose Your Plan</h2>
+    <p class="section-sub">Unlock the speed that fits your lifestyle. All Focus Online plans include free installation.</p>
+  </div>
+  <div class="pricing-grid" data-fan>
+    <article class="price-card reveal">
+      <div class="price-top">
+        <h3 class="plan-name">STARTER</h3>
+        <p class="speed">20<span>MBPS</span></p>
+      </div>
+      <div class="price-body">
+        <p class="amount">৳500<span> /mo</span></p>
+        <ul class="price-features">
+          <li>Unlimited Data</li>
+          <li>Free Installation</li>
+          <li>24/7 Support</li>
+        </ul>
+        <a class="btn btn-ghost price-select" href="#contact">SELECT<span class="sr-only"> STARTER plan</span></a>
+      </div>
+    </article>
+    <article class="price-card reveal">
+      <div class="price-top">
+        <h3 class="plan-name">LITE</h3>
+        <p class="speed">30<span>MBPS</span></p>
+      </div>
+      <div class="price-body">
+        <p class="amount">৳600<span> /mo</span></p>
+        <ul class="price-features">
+          <li>Unlimited Data</li>
+          <li>Free Installation</li>
+          <li>Priority Support</li>
+        </ul>
+        <a class="btn btn-ghost price-select" href="#contact">SELECT<span class="sr-only"> LITE plan</span></a>
+      </div>
+    </article>
+    <article class="price-card reveal is-popular">
+      <p class="popular-tag">MOST POPULAR</p>
+      <div class="price-top">
+        <h3 class="plan-name">SILVER</h3>
+        <p class="speed">40<span>MBPS</span></p>
+      </div>
+      <div class="price-body">
+        <p class="amount">৳700<span> /mo</span></p>
+        <ul class="price-features">
+          <li>Unlimited Data</li>
+          <li>Free Installation</li>
+          <li>Priority Support</li>
+          <li>Static IP on Request</li>
+        </ul>
+        <a class="btn btn-primary price-select" href="#contact">SELECT<span class="sr-only"> SILVER plan</span></a>
+      </div>
+    </article>
+    <article class="price-card reveal">
+      <div class="price-top">
+        <h3 class="plan-name">GOLD</h3>
+        <p class="speed">50<span>MBPS</span></p>
+      </div>
+      <div class="price-body">
+        <p class="amount">৳800<span> /mo</span></p>
+        <ul class="price-features">
+          <li>Unlimited Data</li>
+          <li>Free Installation</li>
+          <li>Dedicated Support Line</li>
+        </ul>
+        <a class="btn btn-ghost price-select" href="#contact">SELECT<span class="sr-only"> GOLD plan</span></a>
+      </div>
+    </article>
+    <article class="price-card reveal">
+      <div class="price-top">
+        <h3 class="plan-name">PLATINUM</h3>
+        <p class="speed">100<span>MBPS</span></p>
+      </div>
+      <div class="price-body">
+        <p class="amount">৳1000<span> /mo</span></p>
+        <ul class="price-features">
+          <li>Unlimited Data</li>
+          <li>Free Installation</li>
+          <li>Business-Grade Support</li>
+          <li>Free Static IP</li>
+        </ul>
+        <a class="btn btn-ghost price-select" href="#contact">SELECT<span class="sr-only"> PLATINUM plan</span></a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section id="coverage" class="coverage" aria-labelledby="coverageTitle">
+  <svg class="bd-map" viewBox="0 0 400 600" aria-hidden="true" focusable="false">
+    <defs><linearGradient id="bdGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#00c2d6"/><stop offset="50%" stop-color="#1fb860"/><stop offset="100%" stop-color="#a43eff"/>
+    </linearGradient></defs>
+    <path d="M180 20 L210 25 L230 45 L225 70 L245 90 L260 85 L275 100 L270 125 L285 140 L300 135 L310 160 L295 180 L305 200 L290 220 L300 245 L280 260 L285 285 L260 300 L265 330 L240 345 L245 375 L220 390 L225 420 L200 440 L195 470 L170 480 L165 460 L140 450 L135 420 L110 405 L115 375 L95 360 L100 330 L80 315 L90 285 L70 270 L80 240 L65 220 L75 195 L60 175 L75 150 L65 125 L85 110 L80 85 L105 70 L100 45 L130 35 L150 15 Z" fill="none" stroke="url(#bdGrad)" stroke-width="3"/>
+    <circle class="bd-ping" cx="245" cy="90" r="9" fill="#00c2d6"/>
+    <circle cx="245" cy="90" r="6" fill="#00c2d6"/>
+    <text x="255" y="94" font-size="11" fill="#00c2d6">Chittagong</text>
+  </svg>
+  <div class="section-head">
+    <p class="eyebrow">Service Zones</p>
+    <h2 class="section-title" id="coverageTitle">Focus Online Coverage Map</h2>
+    <p class="section-sub">Search your area to check live availability on the Focus Online network.</p>
+  </div>
+  <div class="coverage-tools">
+    <div class="coverage-search">
+      <label class="sr-only" for="zoneSearch">Search your zone</label>
+      <span class="search-icon" aria-hidden="true">🔍</span>
+      <input type="search" id="zoneSearch" placeholder="Search your zone..." autocomplete="off" spellcheck="false" aria-controls="zoneList" aria-describedby="zoneStatus">
+    </div>
+    <p class="zone-status" id="zoneStatus" role="status" aria-live="polite" aria-atomic="true"></p>
+  </div>
+  <ul class="zone-grid" id="zoneList" aria-label="Coverage zones">
+    <li class="zone">Kabir Housing Society (Hamzerbag)</li>
+    <li class="zone">Gausia Residential Area (Hamzerbag)</li>
+    <li class="zone">Green View Residential Area (Hamzerbag)</li>
+    <li class="zone">Shymoly Residential Area (Hamzerbag)</li>
+    <li class="zone">Nazir Para</li>
+    <li class="zone">Summer View Residential Area (Basher Market)</li>
+    <li class="zone">Pilkhana</li>
+    <li class="zone">Shajahan Housing Society (Hamzerbag)</li>
+    <li class="zone">Momenbag Residential Area (Hamzerbag)</li>
+    <li class="zone">Hillview Residential Area</li>
+    <li class="zone">Muradpur</li>
+    <li class="zone">Bibirhat</li>
+    <li class="zone">Borobari Goli</li>
+    <li class="zone">Vandari Goli</li>
+    <li class="zone">Hamzerbag</li>
+    <li class="zone">Nazir Kha Lain</li>
+    <li class="zone">Thaifood Goli</li>
+    <li class="zone">Taherabad Residential Area (Aturdipu)</li>
+    <li class="zone">Jangalpara (Aturardipu)</li>
+    <li class="zone">Bonani Residential Area (Aturardipu)</li>
+    <li class="zone">Shahid Nagar</li>
+    <li class="zone">Hazi Para</li>
+    <li class="zone">M.A Sabur Residential Area</li>
+    <li class="zone">Shitol Zarna Residential Area (Oxyzen)</li>
+    <li class="zone">Kailar Gar (Oxyzen)</li>
+    <li class="zone">Gulbag Residential Area (Oxyzen)</li>
+    <li class="zone">Fatikchori Residential Area (Oxyzen)</li>
+    <li class="zone">Nayapara (Anana Residential Area)</li>
+    <li class="zone">Chadni Chinema Hal</li>
+    <li class="zone">Oxyzen</li>
+    <li class="zone">Green Vale Residential Area</li>
+    <li class="zone">Kunjochaya Residential Area</li>
+    <li class="zone">Technical</li>
+    <li class="zone">Murad Nagar</li>
+    <li class="zone">Kamrabad</li>
+    <li class="zone">Rupnagar Residential Area</li>
+    <li class="zone">Mojaffar Nagar</li>
+    <li class="zone">Sharshah</li>
+    <li class="zone">Bayazid Bostami</li>
+    <li class="zone">Bayazid Housing Society</li>
+    <li class="zone">Bangladesh Tea Board</li>
+    <li class="zone">Raufabad</li>
+    <li class="zone">Paharika Residential Area</li>
+    <li class="zone">Chattasri Residential Area</li>
+    <li class="zone">Northgate</li>
+    <li class="zone">Fishery Gate (Northgate)</li>
+    <li class="zone">Oil Mill (Northgate)</li>
+    <li class="zone">Taiyabiya (Northgate)</li>
+    <li class="zone">Green View (Oxyzen)</li>
+    <li class="zone">Pathanpara</li>
+    <li class="zone">Ruby Gate</li>
+    <li class="zone">Rahman Nagar</li>
+    <li class="zone">Adarsh Para Residential Area</li>
+  </ul>
+  <p class="zone-empty" id="zoneEmpty" hidden>No zone found. <a href="#contact">Contact us</a> to check if Focus Online can reach your area.</p>
+  <div class="coverage-more">
+    <button class="btn btn-ghost" type="button" id="zoneMore" aria-controls="zoneList">LOAD MORE ZONES</button>
+  </div>
+</section>
 
 <section id="payment" aria-labelledby="paymentTitle">
   <h2 class="section-title reveal" id="paymentTitle">Payment</h2>
