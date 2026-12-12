@@ -118,6 +118,91 @@
     return { update };
   }
 
+  /* ===== Scroll frame scheduler: one rAF per scroll burst, shared by every scroll reader ===== */
+  const scrollReaders = [];
+  let scrollQueued = false;
+  function runScrollReaders() {
+    scrollQueued = false;
+    const y = window.scrollY;
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    for (const fn of scrollReaders) fn(y, max);
+  }
+  const queueScroll = () => { if (!scrollQueued) { scrollQueued = true; requestAnimationFrame(runScrollReaders); } };
+  window.addEventListener('scroll', queueScroll, { passive: true });
+  window.addEventListener('resize', queueScroll);
+
+  /* ===== Navigation: rail on desktop, off-canvas drawer below 1024px ===== */
+  function initNav() {
+    const nav = document.getElementById('siteNav');
+    const toggle = document.querySelector('.nav-toggle');
+    const closeBtn = nav && nav.querySelector('.nav-close');
+    const overlay = document.querySelector('.nav-overlay');
+    if (!nav || !toggle || !closeBtn || !overlay) return;
+    const mqDesktop = window.matchMedia('(min-width: 1024px)');
+    let open = false;
+
+    const focusables = () => [...nav.querySelectorAll('a[href], button:not([disabled])')]
+      .filter((el) => el.getClientRects().length > 0);
+
+    function setOpen(next, returnFocus = true) {
+      if (next === open) return;
+      open = next;
+      nav.classList.toggle('is-open', open);
+      overlay.classList.toggle('is-open', open);
+      root.classList.toggle('nav-locked', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      if (open) {
+        const first = nav.querySelector('.nav-list a[aria-current]') || focusables()[0];
+        if (first) first.focus({ preventScroll: true });
+      } else if (returnFocus) {
+        toggle.focus({ preventScroll: true });
+      }
+    }
+
+    toggle.addEventListener('click', () => setOpen(!open));
+    closeBtn.addEventListener('click', () => setOpen(false));
+    overlay.addEventListener('click', () => setOpen(false));
+    // Link click closes the drawer before the browser follows the anchor (scroll lock is already released).
+    nav.addEventListener('click', (e) => {
+      if (open && e.target instanceof Element && e.target.closest('a[href]')) setOpen(false, false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (!open) return;
+      if (e.key === 'Escape') { e.preventDefault(); setOpen(false); return; }
+      if (e.key !== 'Tab') return;
+      const f = focusables();
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (!nav.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+    mqDesktop.addEventListener('change', (e) => { if (e.matches) setOpen(false, false); });
+
+    // Active section: whichever section crosses the middle of the viewport.
+    const links = [...nav.querySelectorAll('.nav-list a')];
+    const byId = new Map(links.map((a) => [a.hash.slice(1), a]));
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        links.forEach((a) => a.removeAttribute('aria-current'));
+        const a = byId.get(entry.target.id);
+        if (a) a.setAttribute('aria-current', 'location');
+      }
+    }, { rootMargin: '-45% 0px -54% 0px' });
+    byId.forEach((_, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
+
+    // Progress: rail line (desktop) and header bar (mobile). transform only.
+    const railFill = nav.querySelector('.nav-line-fill');
+    const bar = document.querySelector('.scroll-progress span');
+    scrollReaders.push((y, max) => {
+      const p = clamp(y / max);
+      if (railFill) railFill.style.transform = `scaleY(${p})`;
+      if (bar) bar.style.transform = `scaleX(${p})`;
+    });
+  }
+
   /* ===== Payment buttons (hardened in a later step) ===== */
   function initPayments() {
     document.querySelectorAll('.pay-btn').forEach((btn) => {
@@ -134,7 +219,9 @@
 
   initCursor();
   const particles = initParticles();
+  initNav();
   initPayments();
+  runScrollReaders();
 
   mqReduce.addEventListener('change', () => {
     reduce = mqReduce.matches;

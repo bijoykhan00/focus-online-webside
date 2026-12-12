@@ -25,15 +25,36 @@
     </picture>
     <span>Focus Online</span>
   </div>
-  <nav aria-label="Main">
-    <ul>
-      <li><a href="#home">Home</a></li>
-      <li><a href="#services">Services</a></li>
-      <li><a href="#payment">Payment</a></li>
-      <li><a href="#contact">Contact</a></li>
-    </ul>
-  </nav>
+  <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="siteNav" aria-label="Open menu">
+    <span class="nav-toggle-bars" aria-hidden="true"></span>
+  </button>
 </header>
+
+<!-- One nav: a fixed side rail on desktop (>=1024px), an off-canvas drawer below that. -->
+<nav class="site-nav" id="siteNav" aria-label="Main">
+  <div class="nav-head">
+    <div class="nav-tile" aria-hidden="true">
+      <picture>
+        <source type="image/webp" srcset="assets/focus-online-logo-360.webp">
+        <img src="assets/focus-online-logo.png" alt="" width="2176" height="723" decoding="async">
+      </picture>
+    </div>
+    <button class="nav-close" type="button" aria-label="Close menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="nav-track">
+    <span class="nav-line" aria-hidden="true"><span class="nav-line-fill"></span></span>
+    <ul class="nav-list">
+      <li><a href="#home"><span class="nav-dot" aria-hidden="true"></span><span class="nav-label">Home</span></a></li>
+      <li><a href="#services"><span class="nav-dot" aria-hidden="true"></span><span class="nav-label">Services</span></a></li>
+      <li><a href="#payment"><span class="nav-dot" aria-hidden="true"></span><span class="nav-label">Payment</span></a></li>
+      <li><a href="#contact"><span class="nav-dot" aria-hidden="true"></span><span class="nav-label">Contact</span></a></li>
+    </ul>
+  </div>
+</nav>
+<div class="nav-overlay" aria-hidden="true"></div>
+<div class="scroll-progress" aria-hidden="true"><span></span></div>
 
 <main id="main" tabindex="-1">
 
