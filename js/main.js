@@ -505,6 +505,27 @@
     render();
   }
 
+  /* ===== Copy buttons (payment details) ===== */
+  function initCopy() {
+    document.addEventListener('click', async (e) => {
+      const btn = e.target instanceof Element && e.target.closest('.copy-btn[data-copy]');
+      if (!btn) return;
+      const value = btn.dataset.copy;
+      try {
+        if (!navigator.clipboard || !window.isSecureContext) throw new Error('no clipboard');
+        await navigator.clipboard.writeText(value);
+      } catch {
+        toast(`Could not copy. Please copy it by hand: ${value}`);
+        return;
+      }
+      btn.textContent = 'Copied!';
+      btn.classList.add('is-done');
+      toast(`Copied: ${value}`);
+      clearTimeout(btn._t);
+      btn._t = setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('is-done'); }, 1800);
+    });
+  }
+
   root.classList.toggle('motion', !reduce);
   initCursor();
   const particles = initParticles();
@@ -514,6 +535,7 @@
   initToTop();
   initPayments();
   initZones();
+  initCopy();
   runScrollReaders();
 
   mqReduce.addEventListener('change', () => {
