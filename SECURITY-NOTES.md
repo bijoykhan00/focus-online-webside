@@ -32,6 +32,20 @@ Anything in the browser can be read and changed by the visitor. So all payment d
 - No inline JavaScript, no inline styles, no `innerHTML`. Server data is only ever written with `textContent`.
 - No app key, secret, username, password or merchant private key is in the frontend. Keep it that way.
 
+### Complaint and contact forms (no backend needed)
+
+- Both forms are checked in the browser (required fields, phone and email format, length limits).
+  On a valid submit the page opens `https://wa.me/8801614306988?text=...` in a new tab with the
+  form text filled in (`encodeURIComponent`). Nothing is sent by the website itself: the visitor
+  presses Send in WhatsApp. The page never says "sent".
+- Opening WhatsApp is a normal link navigation, so **no CSP change** was needed
+  (`connect-src` and `form-action` stay `'self'`).
+- Nothing is stored and nothing goes to a server, so there is no form data to protect on your side.
+  If you later want complaints saved in a database or emailed automatically, that needs a backend
+  (validate again on the server, rate limit, spam protection, never trust browser checks).
+- Payment method details (merchant numbers, BRAC IDs) are plain public text with Copy buttons
+  (Clipboard API). No QR codes.
+
 ---
 
 ## 2. What the backend MUST do (bKash and Nagad)
@@ -120,7 +134,7 @@ The headers set:
 
 ## 4. Before going live: checklist
 
-- [ ] Replace `https://YOUR-DOMAIN/` in `index.html` (canonical, og:url, og:image, twitter:image)
+- [x] Real address set in `index.html` (canonical, og:url, og:image, twitter:image): `https://bijoykhan00.github.io/focus-online-webside/`. Change it again if you move to a custom domain.
 - [ ] Backend endpoints `/api/payment/bkash/init` and `/api/payment/nagad/init` built as in section 2
 - [ ] Server-side verification for both providers tested in sandbox
 - [ ] CSRF (Origin check), rate limiting, HTTPS, secrets in environment variables

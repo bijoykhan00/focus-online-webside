@@ -526,6 +526,82 @@
     });
   }
 
+  /* ===== Complaint + contact forms → WhatsApp =====
+     No backend: on a valid submit the browser opens WhatsApp with the form text filled in.
+     Nothing is "sent" by this page, so it never says so: the visitor presses Send in WhatsApp. */
+  const WA_NUMBER = '8801614306988';
+  const RULES = {
+    name: (v) => (v.length >= 2 ? '' : 'Please enter your full name.'),
+    phone: (v) => {
+      const digits = v.replace(/\D/g, '');
+      return /^[+\d\s()-]+$/.test(v) && digits.length >= 10 && digits.length <= 15 ? '' : 'Please enter a valid phone number, for example 01XXXXXXXXX.';
+    },
+    issue: (v) => (v.length >= 5 ? '' : 'Please describe your issue.'),
+    first: (v) => (v ? '' : 'Please enter your first name.'),
+    last: (v) => (v ? '' : 'Please enter your last name.'),
+    email: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Please enter a valid email address.'),
+    message: (v) => (v.length >= 2 ? '' : 'Please write your message.'),
+  };
+
+  function initForms() {
+    document.querySelectorAll('form.wa-form').forEach((form) => {
+      const status = form.querySelector('.form-status');
+      const fields = [...form.querySelectorAll('input[name], textarea[name]')].filter((el) => RULES[el.name]);
+      const val = (name) => {
+        const el = form.elements.namedItem(name);
+        return el ? String(el.value).trim() : '';
+      };
+
+      function check(el) {
+        const msg = RULES[el.name](el.value.trim());
+        const errEl = document.getElementById(`${el.id}-err`);
+        if (msg) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+        if (errEl) { errEl.textContent = msg; errEl.hidden = !msg; }
+        return !msg;
+      }
+
+      form.addEventListener('input', (e) => {
+        if (e.target instanceof Element && e.target.getAttribute('aria-invalid') === 'true') check(e.target);
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const bad = fields.filter((el) => !check(el));
+        status.classList.toggle('is-error', bad.length > 0);
+        status.replaceChildren();
+        if (bad.length) {
+          status.textContent = bad.length === 1 ? 'Please fix the highlighted field.' : `Please fix the ${bad.length} highlighted fields.`;
+          bad[0].focus();
+          return;
+        }
+        const complaint = form.dataset.kind === 'complaint';
+        const lines = complaint
+          ? ['*Complaint (Focus Online website)*',
+             `Name: ${val('name')}`,
+             `Phone: ${val('phone')}`,
+             `Account / Connection ID: ${val('account') || 'Not given'}`,
+             `Complaint Type: ${val('type') || 'Other'}`,
+             `Issue: ${val('issue')}`]
+          : ['*Message (Focus Online website)*',
+             `Name: ${val('first')} ${val('last')}`,
+             `Email: ${val('email')}`,
+             `Message: ${val('message')}`];
+        const url = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+        // Honest status + a manual link in case a popup blocker stopped the new tab.
+        const again = document.createElement('a');
+        again.href = url;
+        again.target = '_blank';
+        again.rel = 'noopener noreferrer';
+        again.textContent = 'Open WhatsApp again';
+        status.append(
+          `WhatsApp should now be open with your ${complaint ? 'complaint' : 'message'} filled in. Press Send there to deliver it. `,
+          again,
+        );
+      });
+    });
+  }
+
   root.classList.toggle('motion', !reduce);
   initCursor();
   const particles = initParticles();
@@ -536,6 +612,7 @@
   initPayments();
   initZones();
   initCopy();
+  initForms();
   runScrollReaders();
 
   mqReduce.addEventListener('change', () => {
