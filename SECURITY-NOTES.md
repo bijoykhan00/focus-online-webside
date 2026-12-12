@@ -46,6 +46,19 @@ Anything in the browser can be read and changed by the visitor. So all payment d
 - Payment method details (merchant numbers, BRAC IDs) are plain public text with Copy buttons
   (Clipboard API). No QR codes.
 
+### Coverage map (no backend, no network)
+
+- The 3D map in #coverage is drawn by `js/main.js` from the local file `js/coverage-data.js`
+  (same origin, loaded like `main.js`). The coordinates were looked up **once**, by hand, from
+  OpenStreetMap Nominatim on 2026-12-12 and saved in that file. The live site makes no request
+  to OpenStreetMap or any map service: no tiles, no API, no key, no library, no CDN.
+- Built with DOM nodes, `textContent` and a canvas only. **No CSP change** was needed.
+- OSM data is ODbL: the caption under the map credits "© OpenStreetMap contributors" with a link
+  to https://www.openstreetmap.org/copyright. Keep that credit if the map stays.
+- To add an area later: look it up once on https://nominatim.openstreetmap.org, check the result
+  is really that place, and add it to `js/coverage-data.js`. Zone names there must match the list
+  in `index.html` exactly.
+
 ---
 
 ## 2. What the backend MUST do (bKash and Nagad)

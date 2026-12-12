@@ -469,9 +469,531 @@
     buttons.forEach((btn) => btn.addEventListener('click', () => start(btn)));
   }
 
+  /* ===== Coverage map: a tilted 3D ground plane with real OSM positions (js/coverage-data.js) =====
+     No network, no library: the plane is a canvas drawn once and tilted with CSS perspective.
+     Pins and labels sit in a flat overlay, placed with the same projection maths as the CSS transform,
+     so the labels stay upright and sharp. Text only ever goes in through textContent. */
+  function initCoverageMap() {
+    const wrap = document.getElementById('coverageMap');
+    if (!wrap) return null;
+    const data = window.FOCUS_COVERAGE;
+    const stage = wrap.querySelector('.cmap-stage');
+    const plane = wrap.querySelector('.cmap-plane');
+    const marks = wrap.querySelector('.cmap-marks');
+    const pinList = wrap.querySelector('.cmap-pins');
+    const pop = wrap.querySelector('.cmap-pop');
+    if (!data || !Array.isArray(data.areas) || !data.areas.length || !stage || !plane || !marks || !pinList || !pop) {
+      wrap.hidden = true;
+      return null;
+    }
+    const popTitle = pop.querySelector('.cmap-pop-title');
+    const popSub = pop.querySelector('.cmap-pop-sub');
+    const popBody = pop.querySelector('.cmap-pop-body');
+    const popClose = pop.querySelector('.cmap-pop-close');
+
+    const norm = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+    const plural = (n) => `${n} zone${n === 1 ? '' : 's'}`;
+    const RAD = Math.PI / 180;
+    const avg = (arr) => arr.reduce((s, v) => s + v, 0) / arr.length;
+
+    // Flat local projection in km around the centre of the pins (metre-accurate at this ~4 km scale).
+    const lats = data.areas.map((a) => a.lat), lons = data.areas.map((a) => a.lon);
+    const latC = (Math.min(...lats) + Math.max(...lats)) / 2, lonC = (Math.min(...lons) + Math.max(...lons)) / 2;
+    const KX = 111.32 * Math.cos(latC * RAD), KY = 110.57;
+    const toKm = (lat, lon) => [(lon - lonC) * KX, (latC - lat) * KY];
+    const areas = data.areas.map((a) => {
+      const [kx, ky] = toKm(a.lat, a.lon);
+      return { name: a.name, zones: a.zones, keys: a.zones.map(norm), kx, ky, x: 0, y: 0, dot: null };
+    });
+    const PAD = 0.32; // km of room around the outermost pins
+    const halfW = Math.max(...areas.map((a) => Math.abs(a.kx))) + PAD;
+    const halfH = Math.max(...areas.map((a) => Math.abs(a.ky))) + PAD;
+
+    const REST_T = reduce ? 0 : 52, REST_S = reduce ? 0 : -8; // reduced motion: a flat map
+    const view = { w: 0, h: 0, S: 1, P: 1000, dx: 0, dy: 0 };
+    const cur = { t: REST_T, s: REST_S, lift: 0 };
+    let groups = [];
+    let lastFilter = '';
+
+    // Same order as the CSS transform list: rotateZ, then rotateX, then perspective (translate is added after).
+    function project(px, py, t, s) {
+      const cs = Math.cos(s * RAD), ss = Math.sin(s * RAD), ct = Math.cos(t * RAD), st = Math.sin(t * RAD);
+      const x1 = px * cs - py * ss, y1 = px * ss + py * cs;
+      const f = view.P / (view.P - y1 * st);
+      return [x1 * f, y1 * ct * f];
+    }
+    const screenAt = (a, t, s, lift) => {
+      const [X, Y] = project(a.x, a.y, t, s);
+      return [view.w / 2 + X + view.dx, view.h / 2 + Y + view.dy + lift];
+    };
+
+    // Scale (px per km) so the pin frame fills the stage, leaving room for labels.
+    function fit() {
+      const w = stage.clientWidth, h = stage.clientHeight;
+      view.w = w; view.h = h; view.P = Math.max(w, h) * 1.8;
+      const mx = Math.min(60, w * 0.09), mt = Math.min(56, h * 0.12), mb = Math.min(40, h * 0.09);
+      const corners = [[-halfW, -halfH], [halfW, -halfH], [halfW, halfH], [-halfW, halfH]];
+      const box = (S) => {
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        for (const [cx, cy] of corners) {
+          const [X, Y] = project(cx * S, cy * S, REST_T, REST_S);
+          x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y);
+        }
+        return { x0, x1, y0, y1 };
+      };
+      let lo = 1, hi = 4000;
+      for (let i = 0; i < 30; i++) {
+        const mid = (lo + hi) / 2, b = box(mid);
+        if (b.x1 - b.x0 <= w - 2 * mx && b.y1 - b.y0 <= h - mt - mb) lo = mid; else hi = mid;
+      }
+      const b = box(lo);
+      view.S = lo;
+      view.dx = -(b.x0 + b.x1) / 2;
+      view.dy = (mt - mb) / 2 - (b.y0 + b.y1) / 2;
+      for (const a of areas) { a.x = a.kx * lo; a.y = a.ky * lo; }
+    }
+
+    // The ground: 250 m grid, the OSM thana outline and a ring under every pin, painted ONCE into a canvas.
+    // A canvas is a single texture, so tilting it is pure compositing: nothing is repainted during the motion.
+    function buildPlane() {
+      const S = view.S, Lx = Math.round(view.w * 2), top = Math.round(view.h * 1.45), Ly = top + Math.round(view.h * 0.8);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cv = document.createElement('canvas');
+      const ctx = cv.getContext('2d');
+      if (!ctx) return;
+      cv.className = 'cmap-canvas';
+      cv.width = Math.round(Lx * dpr);
+      cv.height = Math.round(Ly * dpr);
+      cv.style.width = `${Lx}px`;
+      cv.style.height = `${Ly}px`;
+      cv.style.left = `${-Lx / 2}px`; // the pins' centre sits on the plane's origin
+      cv.style.top = `${-top}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, (Lx / 2) * dpr, top * dpr);
+      const grid = (step, color, width) => {
+        ctx.beginPath();
+        for (let x = Math.ceil(-Lx / 2 / step) * step; x <= Lx / 2; x += step) { ctx.moveTo(x, -top); ctx.lineTo(x, Ly - top); }
+        for (let y = Math.ceil(-top / step) * step; y <= Ly - top; y += step) { ctx.moveTo(-Lx / 2, y); ctx.lineTo(Lx / 2, y); }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      };
+      grid(0.25 * S, 'rgba(0,242,255,.13)', 1);
+      grid(S, 'rgba(0,242,255,.28)', 1.2);
+      const raw = data.outline && Array.isArray(data.outline.points) ? data.outline.points : [];
+      if (raw.length > 2) {
+        ctx.beginPath();
+        raw.forEach(([lon, lat], i) => {
+          const [kx, ky] = toKm(lat, lon);
+          if (i) ctx.lineTo(kx * S, ky * S); else ctx.moveTo(kx * S, ky * S);
+        });
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(0,242,255,.05)';
+        ctx.fill();
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(0,242,255,.16)';
+        ctx.lineWidth = 7;
+        ctx.stroke();
+        ctx.setLineDash([7, 5]);
+        ctx.strokeStyle = 'rgba(0,242,255,.75)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      for (const ar of areas) {
+        ctx.beginPath();
+        ctx.arc(ar.x, ar.y, 9, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,242,255,.14)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,242,255,.6)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        // plane-local position, so a test can check the dot against the browser's own plane matrix
+        ar.dot.dataset.px = ar.x.toFixed(2);
+        ar.dot.dataset.py = ar.y.toFixed(2);
+      }
+      plane.replaceChildren(cv);
+    }
+
+    for (const a of areas) {
+      a.dot = document.createElement('span');
+      a.dot.className = 'cmap-dot';
+      a.dot.append(document.createElement('i'));
+      marks.append(a.dot);
+    }
+
+    function buildPins() {
+      pinList.replaceChildren();
+      marks.querySelectorAll('.cmap-line').forEach((l) => l.remove());
+      groups.forEach((g, gi) => {
+        const names = g.members.map((i) => areas[i].name);
+        g.count = g.members.reduce((n, i) => n + areas[i].zones.length, 0);
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cmap-pin' + (g.members.length > 1 ? ' is-stack' : '') + (g.compact ? ' is-compact' : '');
+        btn.dataset.group = String(gi);
+        btn.setAttribute('aria-label', `${names.join(' and ')}: ${plural(g.count)}`);
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-controls', pop.id);
+        const inner = document.createElement('span');
+        inner.className = 'cmap-pin-in';
+        const rows = g.compact ? [{ name: '', n: g.count }] : g.members.map((i) => ({ name: areas[i].name, n: areas[i].zones.length }));
+        for (const r of rows) {
+          const row = document.createElement('span');
+          row.className = 'cmap-row';
+          if (r.name) {
+            const nm = document.createElement('span');
+            nm.className = 'cmap-name';
+            nm.textContent = r.name;
+            row.append(nm);
+          }
+          const ct = document.createElement('span');
+          ct.className = 'cmap-count';
+          ct.setAttribute('aria-hidden', 'true');
+          ct.textContent = String(r.n);
+          row.append(ct);
+          inner.append(row);
+        }
+        btn.append(inner);
+        li.append(btn);
+        pinList.append(li);
+        g.btn = btn; g.li = li; g.ox = 10; g.oy = -40;
+        g.lines = g.members.map(() => {
+          const line = document.createElement('span');
+          line.className = 'cmap-line';
+          marks.prepend(line);
+          return line;
+        });
+      });
+      groups.forEach((g) => { g.w = g.btn.offsetWidth; g.h = g.btn.offsetHeight; });
+    }
+
+    const overlaps = (a, b, m) => a.x < b.x + b.w + m && b.x < a.x + a.w + m && a.y < b.y + b.h + m && b.y < a.y + a.h + m;
+    // Does the segment (x0,y0)-(x1,y1) pass through box b? (Liang-Barsky clip)
+    function segHits(x0, y0, x1, y1, b) {
+      let t0 = 0, t1 = 1;
+      const dx = x1 - x0, dy = y1 - y0;
+      for (const [p, q] of [[-dx, x0 - b.x], [dx, b.x + b.w - x0], [-dy, y0 - b.y], [dy, b.y + b.h - y0]]) {
+        if (p === 0) { if (q < 0) return false; continue; }
+        const r = q / p;
+        if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+      }
+      return t1 - t0 > 0.02;
+    }
+    const anchorOf = (g, pts) => [avg(g.members.map((i) => pts[i][0])), avg(g.members.map((i) => pts[i][1]))];
+
+    // Do segments a and b cross? (strict, so touching end points do not count)
+    function segCross([ax, ay, bx, by], [cx, cy, dx, dy]) {
+      const o = (px, py, qx, qy, rx, ry) => Math.sign((qx - px) * (ry - py) - (qy - py) * (rx - px));
+      return o(ax, ay, bx, by, cx, cy) * o(ax, ay, bx, by, dx, dy) < 0 && o(cx, cy, dx, dy, ax, ay) * o(cx, cy, dx, dy, bx, by) < 0;
+    }
+
+    // Label placement: every candidate spot around the pin is scored. Covering another label or any dot is
+    // never allowed; a leader line crossing a label or another leader costs extra; short leaders win.
+    // Two improvement rounds then re-place each label against all the others. Returns the unplaced groups.
+    function place() {
+      const pts = areas.map((a) => screenAt(a, REST_T, REST_S, 0));
+      const blocked = pts.map(([x, y]) => ({ x: x - 8, y: y - 8, w: 16, h: 16 }));
+      const ANG = [-90, -35, -145, 0, 180, 35, 145, 90, -60, -120, 60, 120];
+      const RADII = [6, 16, 30, 48, 70, 96, 126];
+      const spots = groups.map(() => null);
+      const leaders = (g, box) => g.members.map((i) => {
+        const [px, py] = pts[i];
+        return [clamp(px, box.x, box.x + box.w), clamp(py, box.y, box.y + box.h), px, py];
+      });
+      function best(gi) {
+        const g = groups[gi];
+        const [ax, ay] = anchorOf(g, pts);
+        let pick = null, pickCost = Infinity, fallback = null;
+        for (const r of RADII) {
+          for (const deg of ANG) {
+            const c = Math.cos(deg * RAD), s = Math.sin(deg * RAD);
+            const box = { x: ax + c * (r + g.w / 2) - g.w / 2, y: ay + s * (r + g.h / 2) - g.h / 2, w: g.w, h: g.h };
+            if (box.x < 6 || box.y < 6 || box.x + box.w > view.w - 6 || box.y + box.h > view.h - 6) continue;
+            if (!fallback) fallback = box;
+            if (spots.some((p, j) => j !== gi && p && overlaps(box, p, 6)) || blocked.some((o) => overlaps(box, o, 2))) continue;
+            const mine = leaders(g, box);
+            let cost = r;
+            spots.forEach((p, j) => {
+              if (j === gi || !p) return;
+              const theirs = leaders(groups[j], p);
+              for (const m of mine) {
+                if (segHits(m[0], m[1], m[2], m[3], p)) cost += 90;
+                for (const t of theirs) if (segCross(m, t)) cost += 45;
+              }
+              for (const t of theirs) if (segHits(t[0], t[1], t[2], t[3], box)) cost += 90;
+            });
+            if (cost < pickCost) { pickCost = cost; pick = box; }
+          }
+        }
+        return pick || (g.force ? fallback : null);
+      }
+      const order = groups.map((_, i) => i).sort((p, q) => groups[q].count - groups[p].count || p - q);
+      for (const gi of order) spots[gi] = best(gi);
+      for (let round = 0; round < 2; round++) {
+        for (const gi of order) {
+          if (!spots[gi]) continue;
+          const prev = spots[gi];
+          spots[gi] = null;
+          spots[gi] = best(gi) || prev;
+        }
+      }
+      const failed = order.filter((gi) => !spots[gi]);
+      groups.forEach((g, gi) => {
+        if (!spots[gi]) return;
+        const [ax, ay] = anchorOf(g, pts);
+        g.ox = spots[gi].x - ax; g.oy = spots[gi].y - ay; // kept relative to the pin while the plane tilts
+      });
+      return { failed, pts };
+    }
+
+    // Crowded (small screens): first merge an unplaced label with a very close neighbour (stacked rows,
+    // so it never grows wider), then shrink it to its count badge, and only then accept the best free spot.
+    const MERGE_PX = 56;
+    function layout() {
+      groups = areas.map((_, i) => ({ members: [i] }));
+      for (let pass = 0; pass < areas.length * 3; pass++) {
+        buildPins();
+        const { failed, pts } = place();
+        if (!failed.length) break;
+        const gi = failed[0], g = groups[gi];
+        const [ax, ay] = anchorOf(g, pts);
+        let best = -1, bestD = Infinity;
+        groups.forEach((o, j) => {
+          if (j === gi || o.compact) return;
+          const [bx, by] = anchorOf(o, pts);
+          const d = Math.hypot(bx - ax, by - ay);
+          if (d < bestD) { bestD = d; best = j; }
+        });
+        if (!g.compact && best > -1 && bestD <= MERGE_PX) {
+          groups[best].members = groups[best].members.concat(g.members).sort((p, q) => p - q);
+          groups.splice(gi, 1);
+        } else if (!g.compact) g.compact = true;
+        else g.force = true;
+      }
+    }
+
+    function render() {
+      const { t, s, lift } = cur;
+      plane.style.transform = `translate3d(${view.dx.toFixed(2)}px,${(view.dy + lift).toFixed(2)}px,0) perspective(${view.P.toFixed(1)}px) rotateX(${t.toFixed(3)}deg) rotateZ(${s.toFixed(3)}deg)`;
+      const pts = areas.map((a) => screenAt(a, t, s, lift));
+      areas.forEach((a, i) => { a.dot.style.transform = `translate3d(${pts[i][0].toFixed(2)}px,${pts[i][1].toFixed(2)}px,0)`; });
+      for (const g of groups) {
+        const [ax, ay] = anchorOf(g, pts);
+        g.lx = ax + g.ox; g.ly = ay + g.oy;
+        g.li.style.transform = `translate3d(${g.lx.toFixed(2)}px,${g.ly.toFixed(2)}px,0)`;
+        g.members.forEach((i, k) => {
+          const [px, py] = pts[i];
+          const ex = clamp(px, g.lx + 6, g.lx + g.w - 6), ey = clamp(py, g.ly + 4, g.ly + g.h - 4);
+          let len = Math.hypot(px - ex, py - ey);
+          if (len < 5) len = 0;
+          g.lines[k].style.transform = `translate3d(${ex.toFixed(2)}px,${ey.toFixed(2)}px,0) rotate(${Math.atan2(py - ey, px - ex).toFixed(4)}rad) scaleX(${len.toFixed(2)})`;
+        });
+      }
+    }
+
+    // ---- Search link + zone-card link ----
+    function filter(q) {
+      lastFilter = q;
+      const key = norm(q);
+      const hits = areas.map((a) => !!key && a.keys.some((z) => z.includes(key)));
+      const any = hits.some(Boolean);
+      areas.forEach((a, i) => {
+        a.dot.classList.toggle('is-match', hits[i]);
+        a.dot.classList.toggle('is-dim', any && !hits[i]);
+      });
+      for (const g of groups) {
+        const m = g.members.some((i) => hits[i]);
+        g.btn.classList.toggle('is-match', m);
+        g.btn.classList.toggle('is-dim', any && !m);
+      }
+    }
+    const areaOf = (text) => { const k = norm(text); return areas.findIndex((a) => a.keys.includes(k)); };
+    let flashTimer = 0;
+    function flash(text) {
+      const i = areaOf(text);
+      if (i < 0) return false;
+      const g = groups.find((gr) => gr.members.includes(i));
+      const els = [areas[i].dot, g && g.btn].filter(Boolean);
+      wrap.querySelectorAll('.is-flash').forEach((el) => el.classList.remove('is-flash'));
+      els.forEach((el) => { void el.offsetWidth; el.classList.add('is-flash'); });
+      clearTimeout(flashTimer);
+      flashTimer = setTimeout(() => els.forEach((el) => el.classList.remove('is-flash')), 2000);
+      const r = stage.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > window.innerHeight) stage.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+      return true;
+    }
+
+    // ---- Popup: a small non-modal dialog listing every zone of the area ----
+    let openGroup = -1;
+    function closePop(returnFocus) {
+      if (openGroup < 0) return;
+      const g = groups[openGroup];
+      openGroup = -1;
+      pop.hidden = true;
+      if (!g) return;
+      g.btn.setAttribute('aria-expanded', 'false');
+      g.btn.classList.remove('is-open');
+      if (returnFocus) g.btn.focus();
+    }
+    function openPop(gi) {
+      const g = groups[gi];
+      if (!g) return;
+      closePop(false);
+      openGroup = gi;
+      popTitle.textContent = g.members.map((i) => areas[i].name).join(' · ');
+      popSub.textContent = plural(g.count);
+      popBody.replaceChildren();
+      for (const i of g.members) {
+        if (g.members.length > 1) {
+          const h = document.createElement('p');
+          h.className = 'cmap-pop-area';
+          h.textContent = areas[i].name;
+          popBody.append(h);
+        }
+        const ul = document.createElement('ul');
+        ul.className = 'cmap-pop-list';
+        for (const z of areas[i].zones) {
+          const li = document.createElement('li');
+          li.textContent = z;
+          ul.append(li);
+        }
+        popBody.append(ul);
+      }
+      pop.hidden = false;
+      g.btn.setAttribute('aria-expanded', 'true');
+      g.btn.classList.add('is-open');
+      const pw = pop.offsetWidth, ph = pop.offsetHeight;
+      const x = clamp(g.lx + g.w / 2 - pw / 2, 8, Math.max(8, view.w - pw - 8));
+      let y = g.ly + g.h + 10;
+      if (y + ph > view.h - 8) y = g.ly - ph - 10;
+      if (y < 8) y = Math.max(8, view.h - ph - 8);
+      pop.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      pop.focus({ preventScroll: true });
+    }
+    pinList.addEventListener('click', (e) => {
+      const btn = e.target instanceof Element ? e.target.closest('.cmap-pin') : null;
+      if (!btn) return;
+      const gi = Number(btn.dataset.group);
+      if (gi === openGroup) closePop(false); else openPop(gi);
+    });
+    if (popClose) popClose.addEventListener('click', () => closePop(true));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && openGroup >= 0) { e.preventDefault(); closePop(true); }
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (openGroup < 0) return;
+      const g = groups[openGroup];
+      if (e.target instanceof Node && (pop.contains(e.target) || (g && g.btn.contains(e.target)))) return;
+      closePop(false);
+    });
+    wrap.addEventListener('focusout', (e) => {
+      if (openGroup < 0) return;
+      const g = groups[openGroup];
+      const next = e.relatedTarget;
+      if (next instanceof Node && (pop.contains(next) || (g && next === g.btn))) return;
+      closePop(false);
+    });
+
+    // ---- Motion: rise + tilt into place, pins pop in; then a gentle tilt with scroll and pointer ----
+    const REVEAL_MS = 1100, START_TILT = 26, START_LIFT = 80;
+    let raf = 0, revealStart = -1, revealExtra = 0, revealed = true;
+    let scrollT = 0, ptrT = 0, ptrS = 0, goalT = 0, goalS = 0;
+    // Pins pop in top to bottom. Each one starts on its own timer (not one class with delays),
+    // so the work of showing them is spread over many frames instead of landing in one.
+    function popPins() {
+      const order = groups.slice().sort((p, q) => p.ly - q.ly);
+      order.forEach((g, k) => setTimeout(() => {
+        [g.li, ...g.lines, ...g.members.map((i) => areas[i].dot)].forEach((el) => el.classList.add('is-pop'));
+      }, k * 90));
+      setTimeout(() => {
+        wrap.classList.remove('is-waiting');
+        wrap.querySelectorAll('.is-pop').forEach((el) => el.classList.remove('is-pop'));
+      }, order.length * 90 + 800);
+    }
+    function tick(now) {
+      raf = 0;
+      let again = false;
+      if (revealStart >= 0) {
+        const k = clamp((now - revealStart) / REVEAL_MS);
+        const e = 1 - Math.pow(1 - k, 3);
+        revealExtra = (1 - e) * START_TILT;
+        cur.lift = (1 - e) * START_LIFT;
+        if (k >= 1) {
+          revealStart = -1; revealed = true;
+          popPins();
+        } else again = true;
+      }
+      ptrT += (goalT - ptrT) * 0.12;
+      ptrS += (goalS - ptrS) * 0.12;
+      if (Math.abs(goalT - ptrT) + Math.abs(goalS - ptrS) > 0.01) again = true;
+      cur.t = REST_T + revealExtra + scrollT + ptrT;
+      cur.s = REST_S + ptrS;
+      render();
+      if (again) raf = requestAnimationFrame(tick);
+    }
+    const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+
+    let lastW = 0, lastH = 0;
+    function relayout() {
+      const w = stage.clientWidth, h = stage.clientHeight;
+      if (!w || !h || (w === lastW && h === lastH)) return;
+      lastW = w; lastH = h;
+      closePop(false);
+      fit();
+      buildPlane();
+      layout();
+      filter(lastFilter);
+      render();
+    }
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(relayout, 150); });
+
+    wrap.classList.add('is-ready');
+    relayout();
+
+    if (!reduce && 'IntersectionObserver' in window) {
+      revealed = false;
+      revealExtra = START_TILT;
+      cur.lift = START_LIFT;
+      cur.t = REST_T + START_TILT;
+      wrap.classList.add('is-waiting');
+      render();
+      const start = () => { if (!revealed && revealStart < 0) { revealStart = performance.now(); kick(); } };
+      const io = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        io.disconnect();
+        start();
+      }, { threshold: 0.25 });
+      io.observe(stage);
+      wrap.addEventListener('focusin', () => { if (!revealed) { io.disconnect(); start(); revealStart -= REVEAL_MS; } });
+      scrollReaders.push(() => {
+        if (!revealed) return;
+        const r = stage.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > window.innerHeight) return;
+        const goal = clamp(((r.top + r.height / 2) / window.innerHeight - 0.5) * 10, -5, 5);
+        if (Math.abs(goal - scrollT) < 0.02) return;
+        scrollT = goal;
+        kick();
+      });
+      if (mqFine.matches) {
+        stage.addEventListener('pointermove', (e) => {
+          if (e.pointerType !== 'mouse' || openGroup >= 0 || !revealed) return;
+          const r = stage.getBoundingClientRect();
+          goalS = ((e.clientX - r.left) / r.width - 0.5) * 7;
+          goalT = ((e.clientY - r.top) / r.height - 0.5) * -6;
+          kick();
+        });
+        stage.addEventListener('pointerleave', () => { goalS = 0; goalT = 0; kick(); });
+      }
+    }
+
+    return { filter, flash, has: (text) => areaOf(text) > -1 };
+  }
+
   /* ===== Coverage zones: search + "load more" over the static list (readable without JS) =====
      Only toggles the hidden attribute on existing items: no HTML is built from data. */
-  function initZones() {
+  function initZones(map) {
     const input = document.getElementById('zoneSearch');
     const list = document.getElementById('zoneList');
     const more = document.getElementById('zoneMore');
@@ -503,6 +1025,15 @@
       status.textContent = q
         ? (visible ? `${visible} zone${visible === 1 ? '' : 's'} found` : 'No zone found')
         : `Showing ${visible} of ${zones.length} zones`;
+      if (map) map.filter(q); // light up the matching pins on the map
+    }
+    // Zone cards with a pin on the map highlight it on click (keyboard users get the same through search).
+    if (map) {
+      zones.forEach((z) => { if (map.has(z.textContent)) z.classList.add('has-pin'); });
+      list.addEventListener('click', (e) => {
+        const z = e.target instanceof Element ? e.target.closest('.zone.has-pin') : null;
+        if (z) map.flash(z.textContent);
+      });
     }
     more.addEventListener('click', () => {
       const from = shown;
@@ -673,7 +1204,7 @@
   initCounters();
   initToTop();
   initPayments();
-  initZones();
+  initZones(initCoverageMap());
   initCopy();
   initForms();
   runScrollReaders();

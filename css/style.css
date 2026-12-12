@@ -481,20 +481,129 @@ section{padding:clamp(56px,8vw,90px) 6vw;position:relative;scroll-margin-top:var
 
 /* ===== Coverage ===== */
 .coverage{
-  overflow:hidden;
   background:linear-gradient(180deg,#0d1428,#0b1020);
   border-top:1px solid rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.06);
 }
-.bd-map{
-  position:absolute;right:2vw;top:50%;width:min(36vw,380px);height:auto;
-  transform:translateY(-50%);opacity:.16;pointer-events:none;
-}
-.bd-map text{font-family:inherit;}
-.bd-ping{transform-origin:245px 90px;transform-box:view-box;}
-@media (prefers-reduced-motion:no-preference){.bd-ping{animation:pulse 2s var(--ease-out) infinite;}}
-@media (max-width:700px){.bd-map{width:70vw;right:-14vw;opacity:.1;}}
 .coverage > *{position:relative;}
-.coverage > .bd-map{position:absolute;}
+.coverage-layout{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:30px;}
+.cmap,.coverage-list{min-width:0;}
+@media (min-width:1100px){
+  .coverage-layout{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:40px;}
+  .cmap{position:sticky;top:calc(var(--header-h) + 20px);}
+  .cmap-stage{aspect-ratio:1 / 1;}
+}
+
+/* Coverage map: a tilted ground plane (real OSM positions from js/coverage-data.js) under a flat
+   overlay of upright, sharp labels. Built by JS from DOM nodes; hidden without JS (the list has everything). */
+html:not(.js) .cmap,.cmap[hidden]{display:none;}
+/* The stage clips with a plain rectangle (a rounded clip around 3D content costs the GPU an extra
+   offscreen pass every reveal). The rounded corners and edge are drawn on top by ::before instead. */
+.cmap-frame{border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.35), 0 0 34px rgba(0,242,255,.1);}
+.cmap-stage{
+  position:relative;overflow:hidden;
+  width:100%;aspect-ratio:1 / 1.08;max-height:640px;
+  background:radial-gradient(120% 90% at 50% 42%, rgba(11,61,85,.6), rgba(6,11,24,.96) 72%), #060b18;
+}
+.cmap-stage::before{
+  content:"";position:absolute;inset:0;z-index:5;pointer-events:none;
+  border-radius:22px;border:1px solid rgba(0,242,255,.3);
+  box-shadow:0 0 0 40px #0c1326, inset 0 0 50px rgba(0,242,255,.12); /* #0c1326 = the section background */
+}
+.cmap-stage::after{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(closest-side, transparent 66%, rgba(6,11,24,.9) 100%);
+}
+.cmap-plane{position:absolute;left:50%;top:50%;width:0;height:0;z-index:0;will-change:transform;}
+.cmap-canvas{position:absolute;display:block;}
+.cmap-marks{position:absolute;inset:0;z-index:2;pointer-events:none;}
+/* JS moves dots, leader lines and labels every frame while the plane tilts: own layers, so it never repaints */
+.cmap-dot,.cmap-line,.cmap-pins li{will-change:transform;}
+.cmap-dot{position:absolute;left:0;top:0;width:12px;height:12px;margin:-6px 0 0 -6px;transition:opacity .25s;}
+.cmap-dot i{
+  position:relative;display:block;width:100%;height:100%;border-radius:50%;
+  background:var(--neon-cyan);border:2px solid #dffcff;
+  box-shadow:0 0 10px 2px rgba(0,242,255,.6);
+}
+.cmap-dot i::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px solid var(--neon-cyan);opacity:0;}
+.cmap-dot.is-match i::after{animation:cmapHalo 1.6s ease-out infinite;}
+.cmap-dot.is-flash i{animation:cmapFlash .6s ease 3;}
+.cmap-dot.is-dim{opacity:.35;}
+.cmap-line{position:absolute;left:0;top:0;width:1px;height:1px;transform-origin:0 50%;background:rgba(0,242,255,.6);}
+.cmap-pins{list-style:none;position:absolute;inset:0;z-index:3;pointer-events:none;}
+.cmap-pins li{position:absolute;left:0;top:0;}
+.cmap-pin{
+  pointer-events:auto;display:block;padding:0;border:0;border-radius:999px;
+  background:none;font:inherit;color:inherit;cursor:pointer;
+}
+.cmap-pin-in{
+  display:flex;flex-direction:column;gap:3px;white-space:nowrap;
+  padding:4px 5px 4px 11px;border-radius:999px;
+  font-size:.78rem;font-weight:600;line-height:1.3;color:#e6fbff;
+  background:rgba(8,18,36,.88);border:1px solid rgba(0,242,255,.45);
+  box-shadow:0 0 12px rgba(0,242,255,.2);
+  transition:background-color .2s, border-color .2s, color .2s;
+}
+.cmap-row{display:flex;align-items:center;justify-content:space-between;gap:6px;}
+.cmap-pin.is-stack .cmap-pin-in{border-radius:14px;padding-top:5px;padding-bottom:5px;}
+.cmap-pin.is-compact .cmap-pin-in{padding:3px;}
+.cmap-count{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:20px;height:20px;padding:0 5px;border-radius:999px;
+  font-size:.7rem;font-weight:700;color:#04121c;background:var(--neon-cyan);
+}
+.cmap-pin:hover .cmap-pin-in,.cmap-pin.is-open .cmap-pin-in{background:rgba(9,48,66,.95);border-color:var(--neon-cyan);}
+.cmap-pin:focus-visible{outline:2px solid var(--neon-cyan);outline-offset:3px;}
+.cmap-pin.is-match .cmap-pin-in{background:rgba(9,48,66,.95);border-color:var(--neon-cyan);box-shadow:0 0 0 2px rgba(0,242,255,.35), 0 0 22px rgba(0,242,255,.45);}
+.cmap-pin.is-dim .cmap-pin-in{color:#b8c4d6;border-color:rgba(255,255,255,.14);box-shadow:none;}
+.cmap-pin.is-dim .cmap-count{color:#e2e8f0;background:#334155;}
+.cmap-pin.is-flash .cmap-pin-in{animation:cmapFlash .6s ease 3;}
+@media (max-width:600px){
+  .cmap-pin-in{font-size:.72rem;padding:3px 4px 3px 9px;}
+  .cmap-row{gap:5px;}
+  .cmap-count{min-width:18px;height:18px;font-size:.66rem;}
+}
+.cmap-pop{
+  position:absolute;left:0;top:0;z-index:4;
+  width:min(272px, calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;
+  padding:14px 14px 12px;border-radius:16px;color:#e6edf6;
+  background:#081020;border:1px solid rgba(0,242,255,.4);
+  box-shadow:0 18px 40px rgba(0,0,0,.5), 0 0 24px rgba(0,242,255,.15);
+  animation:cmapFade .25s ease;
+}
+.cmap-pop[hidden]{display:none;}
+.cmap-pop:focus{outline:none;}
+.cmap-pop:focus-visible{outline:2px solid var(--neon-cyan);outline-offset:2px;}
+.cmap-pop-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.cmap-pop-title{font-size:1rem;line-height:1.3;color:#f1f5f9;padding-top:4px;}
+.cmap-pop-close{
+  flex:none;width:32px;height:32px;border-radius:50%;cursor:pointer;
+  font:inherit;font-size:1.15rem;line-height:1;color:#e6edf6;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.2);
+}
+.cmap-pop-close:hover{border-color:var(--neon-cyan);}
+.cmap-pop-close:focus-visible{outline:2px solid var(--neon-cyan);outline-offset:2px;}
+.cmap-pop-sub{margin:2px 0 10px;font-size:.82rem;color:#9fb0c7;}
+.cmap-pop-area{margin:10px 0 6px;font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#67e8f9;}
+.cmap-pop-list{list-style:none;display:grid;gap:7px;}
+.cmap-pop-list li{display:flex;align-items:center;gap:9px;font-size:.86rem;line-height:1.35;color:#dbe4f0;}
+.cmap-pop-list li::before{content:"";width:8px;height:8px;border-radius:50%;flex:none;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.18);}
+.cmap-caption{margin-top:12px;font-size:.8rem;line-height:1.55;color:#9fb0c7;}
+.cmap-caption a{color:#67e8f9;}
+/* Before the reveal the pins wait; then JS pops them in one after another (.is-pop per pin). */
+.cmap.is-waiting .cmap-pin-in,.cmap.is-waiting .cmap-dot i,.cmap.is-waiting .cmap-line{opacity:0;}
+.cmap.is-waiting .is-pop .cmap-pin-in,.cmap.is-waiting .cmap-dot.is-pop i,.cmap.is-waiting .cmap-line.is-pop{opacity:1;}
+.is-pop .cmap-pin-in{animation:cmapPinIn .6s var(--ease-cine) backwards;}
+.cmap-dot.is-pop i{animation:cmapDotIn .5s var(--ease-cine) backwards;}
+.cmap-line.is-pop{animation:cmapFade .5s ease .12s backwards;}
+@keyframes cmapPinIn{from{opacity:0;transform:translate3d(0,12px,0) scale(.6);}}
+@keyframes cmapDotIn{from{opacity:0;transform:scale(0);}}
+@keyframes cmapFade{from{opacity:0;}}
+@keyframes cmapHalo{from{transform:scale(.6);opacity:.9;}to{transform:scale(2.1);opacity:0;}}
+@keyframes cmapFlash{0%,100%{transform:none;}45%{transform:scale(1.14);}}
+/* Zone cards that have a pin highlight it on click */
+.zone.has-pin{cursor:pointer;transition:border-color .2s, background-color .2s;}
+.zone.has-pin:hover{border-color:rgba(0,242,255,.45);background:rgba(0,242,255,.06);}
+
 .coverage-tools{max-width:560px;margin:0 auto 26px;}
 .coverage-search{position:relative;}
 .search-icon{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:1rem;pointer-events:none;}
