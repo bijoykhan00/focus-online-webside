@@ -47,9 +47,12 @@
     </picture>
     <span>Focus Online</span>
   </div>
-  <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="siteNav" aria-label="Open menu">
-    <span class="nav-toggle-bars" aria-hidden="true"></span>
-  </button>
+  <div class="header-right">
+    <a class="btn btn-primary btn-sm" href="#pricing">Get Connected</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="siteNav" aria-label="Open menu">
+      <span class="nav-toggle-bars" aria-hidden="true"></span>
+    </button>
+  </div>
 </header>
 
 <!-- One nav: a fixed side rail on desktop (>=1024px), an off-canvas drawer below that. -->
@@ -70,7 +73,11 @@
     <ul class="nav-list">
       <li><a href="#home"><span class="nav-dot" aria-hidden="true"></span><span class="nav-label">Home</span></a></li>
       <li><a href="#services"><span class="nav-dot" aria-hidden="true"></span><span class="nav-label">Services</span></a></li>
+      <li><a href="#pricing"><span class="nav-dot" aria-hidden="true"></span><span class="nav-label">Pricing</span></a></li>
+      <li><a href="#coverage"><span class="nav-dot" aria-hidden="true"></span><span class="nav-label">Coverage</span></a></li>
       <li><a href="#payment"><span class="nav-dot" aria-hidden="true"></span><span class="nav-label">Payment</span></a></li>
+      <li><a href="#about"><span class="nav-dot" aria-hidden="true"></span><span class="nav-label">About</span></a></li>
+      <li><a href="#complaint"><span class="nav-dot" aria-hidden="true"></span><span class="nav-label">Complaint</span></a></li>
       <li><a href="#contact"><span class="nav-dot" aria-hidden="true"></span><span class="nav-label">Contact</span></a></li>
     </ul>
   </div>
@@ -96,29 +103,117 @@
       </div>
     </div>
     <div class="hero-text">
-      <h1 id="heroTitle">Focus Online</h1>
-      <p>Modern digital solutions. Fast, secure and reliable.</p>
+      <p class="status-badge"><span class="status-dot" aria-hidden="true"></span>NETWORK STATUS: ONLINE</p>
+      <h1 id="heroTitle">Power Up With <span class="highlight">Focus Online</span></h1>
+      <p class="hero-sub">Next-gen fiber internet across Chittagong. Zero service charges, zero contracts, maximum uptime.</p>
+      <p class="price-tag">৳500<span> / Month — Starting at 20 Mbps</span></p>
+      <div class="hero-cta-row">
+        <a class="btn btn-primary" href="#pricing">⚡ View Plans</a>
+        <a class="btn btn-ghost" href="#contact">Contact Sales</a>
+      </div>
     </div>
   </div>
 </section>
 
-<section id="services" aria-labelledby="servicesTitle">
-  <h2 class="section-title reveal" id="servicesTitle">Our Services</h2>
-  <div class="grid-3" data-stagger="90">
-    <article class="ceramic-card reveal">
-      <h3>Web Design</h3>
-      <p>Modern, responsive and fast websites.</p>
+<section class="stats-band" aria-label="Focus Online in numbers">
+  <ul class="stats-row" data-stagger="80">
+    <li class="stat reveal"><span class="stat-num" data-count="10000" data-suffix="+">10,000+</span><span class="stat-label">ACTIVE USERS</span></li>
+    <li class="stat reveal"><span class="stat-num" data-count="50" data-suffix="+">50+</span><span class="stat-label">ZONES COVERED</span></li>
+    <li class="stat reveal"><span class="stat-num" data-count="99.9" data-decimals="1" data-suffix="%">99.9%</span><span class="stat-label">NETWORK UPTIME</span></li>
+    <li class="stat reveal"><span class="stat-num">24/7</span><span class="stat-label">LIVE SUPPORT</span></li>
+  </ul>
+</section>
+
+<section id="features" aria-labelledby="featuresTitle">
+  <div class="section-head">
+    <p class="eyebrow">Core Features</p>
+    <h2 class="section-title" id="featuresTitle">Built For Performance</h2>
+    <p class="section-sub">Engineered infrastructure delivering consistent, high-speed connectivity from Focus Online.</p>
+  </div>
+  <div class="grid-4" data-stagger="90">
+    <article class="ceramic-card feature-card reveal">
+      <span class="card-icon" aria-hidden="true">⚡</span>
+      <h3>FAST SPEED</h3>
+      <p>High-speed fiber connectivity for streaming, gaming and remote work.</p>
     </article>
-    <article class="ceramic-card reveal">
-      <h3>App Development</h3>
-      <p>Android, iOS and cross-platform solutions.</p>
+    <article class="ceramic-card feature-card reveal">
+      <span class="card-icon" aria-hidden="true">🚫</span>
+      <h3>NO SERVICE CHARGE</h3>
+      <p>No hidden fees. What you see on the plan is what you pay.</p>
     </article>
-    <article class="ceramic-card reveal">
-      <h3>Digital Marketing</h3>
-      <p>SEO, social media and advertising services.</p>
+    <article class="ceramic-card feature-card reveal">
+      <span class="card-icon" aria-hidden="true">📄</span>
+      <h3>NO CONTRACTS</h3>
+      <p>Fully flexible plans — upgrade, downgrade or cancel anytime.</p>
+    </article>
+    <article class="ceramic-card feature-card reveal">
+      <span class="card-icon" aria-hidden="true">📶</span>
+      <h3>POWERFUL COVERAGE</h3>
+      <p>Extensive network across Chittagong with strong signal strength.</p>
     </article>
   </div>
 </section>
+
+<section id="services" aria-labelledby="servicesTitle">
+  <div class="section-head">
+    <p class="eyebrow">Digital Services</p>
+    <h2 class="section-title" id="servicesTitle">More Than Just Internet</h2>
+    <p class="section-sub">A complete digital ecosystem built and maintained by Focus Online.</p>
+  </div>
+  <div class="grid-3" data-stagger="70">
+    <article class="ceramic-card svc-card reveal">
+      <span class="card-icon" aria-hidden="true">🌐</span>
+      <h3>Fiber Broadband</h3>
+      <p>Ultra-fast, stable fiber-optic internet with unlimited data.</p>
+    </article>
+    <article class="ceramic-card svc-card reveal">
+      <span class="card-icon" aria-hidden="true">📺</span>
+      <h3>IPTV Service</h3>
+      <p>Stream live TV channels in HD quality over your Focus Online connection.</p>
+    </article>
+    <article class="ceramic-card svc-card reveal">
+      <span class="card-icon" aria-hidden="true">🏢</span>
+      <h3>Corporate Internet</h3>
+      <p>Dedicated bandwidth, static IP, and SLA-backed connectivity for businesses.</p>
+    </article>
+    <article class="ceramic-card svc-card reveal">
+      <span class="card-icon" aria-hidden="true">📷</span>
+      <h3>CCTV &amp; Networking</h3>
+      <p>Complete surveillance camera setup and network installation.</p>
+    </article>
+    <article class="ceramic-card svc-card reveal">
+      <span class="card-icon" aria-hidden="true">🔒</span>
+      <h3>Static IP &amp; VPN</h3>
+      <p>Secure dedicated IP addresses and VPN setup for remote servers.</p>
+    </article>
+    <article class="ceramic-card svc-card reveal">
+      <span class="card-icon" aria-hidden="true">🛠️</span>
+      <h3>24/7 Tech Support</h3>
+      <p>On-call and on-site support whenever you need assistance.</p>
+    </article>
+    <article class="ceramic-card svc-card reveal">
+      <span class="card-icon" aria-hidden="true">📱</span>
+      <h3>Focus Online TV App</h3>
+      <p>Install our Android TV streaming app directly from our internal server.</p>
+      <div class="svc-links"><a class="svc-link" href="http://172.20.0.17/data/StreamX.apk" target="_blank" rel="noopener noreferrer">⬇ Download StreamX.apk<span class="sr-only"> (opens in a new tab)</span></a></div>
+    </article>
+    <article class="ceramic-card svc-card reveal">
+      <span class="card-icon" aria-hidden="true">🖥️</span>
+      <h3>TV Web Browser Portal</h3>
+      <p>Access the Focus Online Smart TV web browser gateway on our local network.</p>
+      <div class="svc-links"><a class="svc-link" href="http://172.16.2.10/" target="_blank" rel="noopener noreferrer">🌐 Open TV Web Browser<span class="sr-only"> (opens in a new tab)</span></a></div>
+    </article>
+    <article class="ceramic-card svc-card reveal">
+      <span class="card-icon" aria-hidden="true">🎬</span>
+      <h3>Focus Online Movie Servers</h3>
+      <p>Enjoy unlimited movies &amp; shows on our dedicated Focus Online movie servers.</p>
+      <div class="svc-links"><a class="svc-link" href="https://ctgmovies.com/" target="_blank" rel="noopener noreferrer">🎥 ctgmovies.com<span class="sr-only"> (opens in a new tab)</span></a>
+        <a class="svc-link" href="https://crazyctg.com/" target="_blank" rel="noopener noreferrer">🎥 crazyctg.com<span class="sr-only"> (opens in a new tab)</span></a></div>
+    </article>
+  </div>
+</section>
+
+<!--SECTIONS:pricing-coverage-->
 
 <section id="payment" aria-labelledby="paymentTitle">
   <h2 class="section-title reveal" id="paymentTitle">Payment</h2>
