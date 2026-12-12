@@ -1,0 +1,14 @@
+# Security headers for Netlify and Cloudflare Pages.
+# Keep this file ONLY if you host on Netlify or Cloudflare Pages. See SECURITY-NOTES.md.
+# (GitHub Pages ignores this file; there the meta CSP in index.html is the fallback.)
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Frame-Options: DENY
+
+/SECURITY-NOTES.md
+  X-Robots-Tag: noindex
