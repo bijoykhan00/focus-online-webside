@@ -101,10 +101,18 @@
 <section id="payment" aria-labelledby="paymentTitle">
   <h2 class="section-title" id="paymentTitle">Payment</h2>
   <div class="payment-box ceramic-card">
-    <button class="pay-btn pay-btn--bkash" type="button" data-provider="bkash">
-      <span class="pay-chip"><img src="assets/bkash-com-brandmark.svg" alt="" width="122" height="54" loading="lazy" decoding="async"></span>
-      <span class="pay-label">Pay with bKash</span>
-    </button>
+    <div class="pay-buttons">
+      <button class="pay-btn pay-btn--bkash" type="button" data-provider="bkash">
+        <span class="pay-chip"><img src="assets/bkash-com-brandmark.svg" alt="" width="122" height="54" loading="lazy" decoding="async"></span>
+        <span class="pay-label">Pay with bKash</span>
+        <span class="pay-spin" aria-hidden="true"></span>
+      </button>
+      <button class="pay-btn pay-btn--nagad" type="button" data-provider="nagad">
+        <span class="pay-chip"><img src="assets/nagad-com-bd-brandmark.png" alt="" width="2400" height="1086" loading="lazy" decoding="async"></span>
+        <span class="pay-label">Pay with Nagad</span>
+        <span class="pay-spin" aria-hidden="true"></span>
+      </button>
+    </div>
   </div>
 </section>
 

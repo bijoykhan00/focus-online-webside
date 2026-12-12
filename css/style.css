@@ -347,7 +347,9 @@ section{padding:90px 6vw;position:relative;scroll-margin-top:var(--header-h);}
 .grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:26px;}
 
 /* ===== Payment ===== */
-.payment-box{max-width:480px;margin:0 auto;text-align:center;}
+.payment-box{max-width:640px;margin:0 auto;text-align:center;}
+.pay-buttons{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media (max-width:600px){.pay-buttons{grid-template-columns:1fr;}}
 .pay-btn{
   display:flex;align-items:center;justify-content:center;gap:12px;
   font:inherit;font-weight:700;font-size:1.05rem;
@@ -362,7 +364,23 @@ section{padding:90px 6vw;position:relative;scroll-margin-top:var(--header-h);}
 @media (hover:hover) and (pointer:fine){
   .pay-btn--bkash:hover{transform:translateY(-3px);box-shadow:0 16px 32px rgba(226,19,110,.55);}
 }
+.pay-btn--nagad{
+  background:var(--nagad-orange);color:var(--navy);   /* navy on orange: 5.9:1 (white would be 3.2:1) */
+  box-shadow:0 10px 25px rgba(242,101,34,.4);
+}
+@media (hover:hover) and (pointer:fine){
+  .pay-btn--nagad:hover{transform:translateY(-3px);box-shadow:0 16px 32px rgba(242,101,34,.55);}
+}
 .pay-btn:active{transform:translateY(1px);}
+/* Busy: aria-disabled (not disabled) so keyboard focus stays on the button */
+.pay-btn[aria-disabled="true"]{cursor:progress;opacity:.8;transform:none;}
+.pay-spin{
+  display:none;width:18px;height:18px;flex:none;
+  border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+  animation:spin .8s linear infinite;
+}
+.pay-btn[aria-busy="true"] .pay-spin{display:block;}
+@keyframes spin{to{transform:rotate(360deg);}}
 .pay-chip{
   width:64px;height:34px;flex:none;
   border-radius:8px;background:#fff;
@@ -393,21 +411,23 @@ section{padding:90px 6vw;position:relative;scroll-margin-top:var(--header-h);}
 
 /* ===== Toast (replaces alert) ===== */
 .toast{
-  position:fixed;left:50%;bottom:24px;z-index:800;
-  max-width:min(92vw,440px);
+  /* top of the screen, under the header: never covers the buttons it reports on */
+  position:fixed;left:50%;top:calc(var(--header-h) + 16px);z-index:800;
+  width:max-content;max-width:min(92vw,440px);
   padding:14px 18px;border-radius:14px;
-  background:#1b2440;color:#eef2f7;font-size:.95rem;
+  background:#1b2440;color:#eef2f7;font-size:.95rem;text-align:center;
   border:1px solid rgba(255,255,255,.12);
+  border-top:2px solid var(--accent);
   box-shadow:0 18px 40px rgba(0,0,0,.5);
   opacity:0;pointer-events:none;
-  transform:translate3d(-50%,20px,0);
+  transform:translate3d(-50%,-16px,0);
   transition:opacity .3s var(--ease-out), transform .4s var(--ease-out);
 }
 .toast.is-visible{opacity:1;transform:translate3d(-50%,0,0);}
+@media (min-width:1024px){.toast{left:calc(50% + var(--rail-w) / 2);}}
 
 @media (max-width:768px){
   .site-header{padding:0 20px;}
-  .toast{bottom:96px;}
 }
 
 /* Reduced motion: no animation, everything readable and static */

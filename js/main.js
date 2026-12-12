@@ -203,18 +203,81 @@
     });
   }
 
-  /* ===== Payment buttons (hardened in a later step) ===== */
+  /* ===== Payments: bKash and Nagad =====
+     The frontend only ASKS the server to create a payment. Amount, invoice and all keys live on the server.
+     Success is never shown here: it is only real after the server verifies the payment with bKash/Nagad. */
+  const PAYMENT = {
+    bkash: { name: 'bKash', endpoint: '/api/payment/bkash/init', hosts: ['bka.sh', 'bkash.com'] },
+    nagad: { name: 'Nagad', endpoint: '/api/payment/nagad/init', hosts: ['mynagad.com'] },
+  };
+  const MSG_SOON = 'Online payment will be available soon.';
+  const MSG_FAILED = 'We could not start the payment. Please try again later.';
+  const MSG_TIMEOUT = 'The payment service is not responding. Please try again.';
+  const TIMEOUT_MS = 15000;
+
+  // Only follow https links to the provider's own domain (or a subdomain of it). Stops open redirects.
+  function safeProviderUrl(value, hosts) {
+    if (typeof value !== 'string' || value.length > 2048) return null;
+    let url;
+    try { url = new URL(value); } catch { return null; }
+    if (url.protocol !== 'https:' || url.username || url.password) return null;
+    const host = url.hostname.toLowerCase();
+    return hosts.some((d) => host === d || host.endsWith('.' + d)) ? url : null;
+  }
+
   function initPayments() {
-    document.querySelectorAll('.pay-btn').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        try {
-          const res = await fetch('/api/payment/bkash/init', { method: 'POST' });
-          toast(res.ok ? 'Redirecting you to bKash…' : 'Online payment will be available soon.');
-        } catch {
-          toast('Online payment will be available soon.');
-        }
-      });
-    });
+    const buttons = [...document.querySelectorAll('.pay-btn[data-provider]')];
+    let busy = false; // one payment request at a time, across both buttons
+
+    function setBusy(active, on) {
+      busy = on;
+      for (const b of buttons) {
+        b.setAttribute('aria-disabled', String(on));
+        const label = b.querySelector('.pay-label');
+        if (!label.dataset.text) label.dataset.text = label.textContent;
+        if (on && b === active) { b.setAttribute('aria-busy', 'true'); label.textContent = 'Connecting…'; }
+        else { b.removeAttribute('aria-busy'); label.textContent = label.dataset.text; }
+      }
+      if (!on) buttons.forEach((b) => b.removeAttribute('aria-disabled'));
+    }
+
+    async function start(btn) {
+      const cfg = PAYMENT[btn.dataset.provider];
+      if (!cfg || busy) return;
+      setBusy(btn, true);
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+      let leaving = false;
+      try {
+        const res = await fetch(cfg.endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          credentials: 'same-origin',
+          cache: 'no-store',
+          redirect: 'error',
+          body: '{}', // nothing chosen by the browser: the server decides amount and invoice
+          signal: ctrl.signal,
+        });
+        // No backend (e.g. GitHub Pages answers 404/405) or not configured yet.
+        if ([404, 405, 501].includes(res.status)) { toast(MSG_SOON); return; }
+        if (!res.ok) { toast(MSG_FAILED); return; }
+        if (!(res.headers.get('content-type') || '').includes('application/json')) { toast(MSG_SOON); return; }
+        let data = null;
+        try { data = await res.json(); } catch { /* invalid JSON handled below */ }
+        const url = data && typeof data === 'object' ? safeProviderUrl(data.redirectUrl, cfg.hosts) : null;
+        if (!url) { toast(MSG_FAILED); return; }
+        leaving = true;
+        toast(`Taking you to ${cfg.name} to complete the payment…`);
+        window.location.assign(url.href);
+      } catch (err) {
+        toast(err && err.name === 'AbortError' ? MSG_TIMEOUT : MSG_SOON);
+      } finally {
+        clearTimeout(timer);
+        if (!leaving) setBusy(btn, false);
+      }
+    }
+
+    buttons.forEach((btn) => btn.addEventListener('click', () => start(btn)));
   }
 
   initCursor();
