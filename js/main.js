@@ -113,8 +113,8 @@
     document.addEventListener('visibilitychange', update);
     let t = 0;
     window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(size, 150); });
-    size();
-    update();
+    // First measure in the next frame, after the browser's own first layout: no forced reflow during start-up.
+    requestAnimationFrame(() => { size(); update(); });
     return { update };
   }
 
@@ -632,27 +632,29 @@
         btn.type = 'button';
         btn.className = 'cmap-pin' + (g.members.length > 1 ? ' is-stack' : '') + (g.compact ? ' is-compact' : '');
         btn.dataset.group = String(gi);
-        btn.setAttribute('aria-label', `${names.join(' and ')}: ${plural(g.count)}`);
         btn.setAttribute('aria-expanded', 'false');
         btn.setAttribute('aria-controls', pop.id);
         const inner = document.createElement('span');
         inner.className = 'cmap-pin-in';
-        const rows = g.compact ? [{ name: '', n: g.count }] : g.members.map((i) => ({ name: areas[i].name, n: areas[i].zones.length }));
+        // The button's name is its own visible text plus hidden words ("Oxyzen 6 zones"), so what a
+        // voice-control user sees is what they can say (WCAG 2.5.3). Spaces between flex items do not render.
+        const srText = (text) => { const s = document.createElement('span'); s.className = 'sr-only'; s.textContent = text; return s; };
+        const rows = g.compact ? [{ name: names.join(' and '), n: g.count, hidden: true }] : g.members.map((i) => ({ name: areas[i].name, n: areas[i].zones.length }));
         for (const r of rows) {
           const row = document.createElement('span');
           row.className = 'cmap-row';
-          if (r.name) {
+          if (r.hidden) row.append(srText(`${r.name} `));
+          else {
             const nm = document.createElement('span');
             nm.className = 'cmap-name';
             nm.textContent = r.name;
-            row.append(nm);
+            row.append(nm, ' ');
           }
           const ct = document.createElement('span');
           ct.className = 'cmap-count';
-          ct.setAttribute('aria-hidden', 'true');
           ct.textContent = String(r.n);
-          row.append(ct);
-          inner.append(row);
+          row.append(ct, srText(r.n === 1 ? ' zone' : ' zones'));
+          inner.append(row, ' ');
         }
         btn.append(inner);
         li.append(btn);
@@ -776,7 +778,8 @@
     function render() {
       const { t, s, lift } = cur;
       plane.style.transform = `translate3d(${view.dx.toFixed(2)}px,${(view.dy + lift).toFixed(2)}px,0) perspective(${view.P.toFixed(1)}px) rotateX(${t.toFixed(3)}deg) rotateZ(${s.toFixed(3)}deg)`;
-      const pts = areas.map((a) => screenAt(a, t, s, lift));
+      // Pins stay invisible until the plane has landed, so park them at the rest pose: never stacked on each other.
+      const pts = revealed ? areas.map((a) => screenAt(a, t, s, lift)) : areas.map((a) => screenAt(a, REST_T, REST_S, 0));
       areas.forEach((a, i) => { a.dot.style.transform = `translate3d(${pts[i][0].toFixed(2)}px,${pts[i][1].toFixed(2)}px,0)`; });
       for (const g of groups) {
         const [ax, ay] = anchorOf(g, pts);
