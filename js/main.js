@@ -358,6 +358,16 @@
     els.forEach((el) => io.observe(el));
   }
 
+  /* ===== Speed Test gauge (decorative): start the sweep when it is reached, pause it off screen ===== */
+  function initGauge() {
+    const gauge = document.querySelector('.gauge');
+    if (!gauge || reduce || !('IntersectionObserver' in window)) return;
+    new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) gauge.classList.add('is-live');
+      gauge.classList.toggle('is-paused', !entry.isIntersecting);
+    }, { threshold: 0.35 }).observe(gauge);
+  }
+
   /* ===== Back to top: appears after the hero, ring fills with progress, cinematic eased return ===== */
   function initToTop() {
     const btn = document.querySelector('.to-top');
@@ -1226,6 +1236,7 @@
   const scene = initScene();
   initReveals();
   initCounters();
+  initGauge();
   initToTop();
   initPayments();
   initZones(initCoverageMap());
