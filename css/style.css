@@ -85,12 +85,10 @@ html.cursor-in .cursor-dot,html.cursor-in .cursor-ring{opacity:1;}
   z-index:500;
   border-bottom:1px solid rgba(255,255,255,.08);
 }
-.logo-wrap{display:flex;align-items:center;gap:10px;}
+/* The logo alone is the home link: the image already reads "Focus Online" */
+.logo-wrap{display:flex;align-items:center;border-radius:10px;}
 .logo-wrap img{height:40px;width:auto;display:block;}
-.logo-wrap span{font-weight:700;font-size:1.1rem;letter-spacing:.5px;}
 .header-right{display:flex;align-items:center;gap:10px;}
-/* The logo image already reads "Focus Online": on narrow phones drop the duplicate word mark to make room for the button */
-@media (max-width:520px){.logo-wrap span{display:none;}}
 
 /* ===== Buttons ===== */
 .btn{
