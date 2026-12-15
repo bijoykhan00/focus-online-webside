@@ -1,0 +1,28 @@
+/* Loaded only inside <noscript> (index.html head): the no-JavaScript fallbacks.
+   Kept out of style.css so a JS visitor never paints this layout first and then jumps (layout shift). */
+
+/* Below 1024px the drawer cannot open: show the links as a plain list instead. */
+.nav-line,.scroll-progress,.nav-toggle{display:none;}
+@media (max-width:1023.98px){
+  .site-nav{
+    position:static;width:auto;transform:none;visibility:visible;
+    margin-top:var(--header-h);padding:12px 6vw;box-shadow:none;border-right:0;
+    border-bottom:1px solid rgba(255,255,255,.08);
+  }
+  .nav-head{display:none;}
+  .nav-list{flex-direction:row;flex-wrap:wrap;gap:4px 16px;}
+  .nav-dot{display:none;}
+}
+
+/* The plain hero (no pinned hold: nothing docks without JS). The cube still spins, CSS only. */
+@media (min-width:1024px){
+  .hero{height:auto;}
+  .hero-sticky{position:relative;height:auto;min-height:100vh;}
+}
+@media (prefers-reduced-motion:no-preference){
+  .cube{animation:cubeSpin 18s linear infinite;}
+}
+
+/* JS-only parts: the 3D map, zone search / load more, copy buttons and the WhatsApp forms. */
+.cmap,.coverage-tools,.coverage-more,.copy-btn,.wa-form,.form-note{display:none;}
+.nojs-note{display:block;}

@@ -120,14 +120,13 @@ html.cursor-in .cursor-dot,html.cursor-in .cursor-ring{opacity:1;}
 
 /* ===== Navigation: drawer (mobile/tablet) and side rail (desktop) ===== */
 .nav-toggle{
-  display:none;
+  display:inline-flex;
   width:44px;height:44px;flex:none;
   align-items:center;justify-content:center;
   border-radius:12px;border:1px solid rgba(255,255,255,.12);
   background:rgba(255,255,255,.04);color:#eef2f7;
   cursor:pointer;
 }
-html.js .nav-toggle{display:inline-flex;}
 .nav-toggle-bars,.nav-toggle-bars::before,.nav-toggle-bars::after{
   display:block;width:20px;height:2px;border-radius:2px;background:currentColor;
 }
@@ -202,7 +201,6 @@ html.js .nav-toggle{display:inline-flex;}
   background:linear-gradient(var(--accent),var(--accent2));
   transform:scaleY(0);transform-origin:top;
 }
-html:not(.js) .nav-line{display:none;}
 
 .nav-overlay{
   position:fixed;inset:0;z-index:650;
@@ -223,18 +221,9 @@ html.nav-locked,html.nav-locked body{overflow:hidden;}
   background:linear-gradient(90deg,var(--accent),var(--accent2));
   transform:scaleX(0);transform-origin:left;
 }
-html:not(.js) .scroll-progress{display:none;}
 
-/* No JavaScript below 1024px: the drawer cannot open, so show the links as a plain list instead. */
+/* (Without JavaScript, css/nojs.css shows the links as a plain list instead.) */
 @media (max-width:1023.98px){
-  html:not(.js) .site-nav{
-    position:static;width:auto;transform:none;visibility:visible;
-    margin-top:var(--header-h);padding:12px 6vw;box-shadow:none;border-right:0;
-    border-bottom:1px solid rgba(255,255,255,.08);
-  }
-  html:not(.js) .nav-head{display:none;}
-  html:not(.js) .nav-list{flex-direction:row;flex-wrap:wrap;gap:4px 16px;}
-  html:not(.js) .nav-dot{display:none;}
   .site-nav{overflow-y:auto;overscroll-behavior:contain;}   /* short / landscape phones: the drawer scrolls */
 }
 
@@ -242,7 +231,7 @@ html:not(.js) .scroll-progress{display:none;}
 @media (min-width:1024px){
   body{padding-left:var(--rail-w);}
   .site-header{left:var(--rail-w);}
-  html.js .nav-toggle,.nav-close,.nav-overlay,.scroll-progress{display:none;}
+  .nav-toggle,.nav-close,.nav-overlay,.scroll-progress{display:none;}
   .site-nav{
     width:var(--rail-w);
     align-items:center;gap:0;
@@ -341,10 +330,7 @@ section{padding:clamp(56px,8vw,90px) 6vw;position:relative;scroll-margin-top:var
   from{transform:rotateX(-20deg) rotateY(0deg);}
   to  {transform:rotateX(-20deg) rotateY(360deg);}
 }
-/* Without JS the cube still spins (CSS only). With JS, main.js drives it from scroll. */
-@media (prefers-reduced-motion:no-preference){
-  html:not(.js) .cube{animation:cubeSpin 18s linear infinite;}
-}
+/* Without JS the cube still spins (css/nojs.css). With JS, main.js drives it from scroll. */
 
 .hero-text{position:relative;z-index:3;text-align:center;max-width:600px;}
 .status-badge{
@@ -580,7 +566,7 @@ section{padding:clamp(56px,8vw,90px) 6vw;position:relative;scroll-margin-top:var
 
 /* Coverage map: a tilted ground plane (real OSM positions from js/coverage-data.js) under a flat
    overlay of upright, sharp labels. Built by JS from DOM nodes; hidden without JS (the list has everything). */
-html:not(.js) .cmap,.cmap[hidden]{display:none;}
+.cmap[hidden]{display:none;}
 /* The stage clips with a plain rectangle (a rounded clip around 3D content costs the GPU an extra
    offscreen pass every reveal). The rounded corners and edge are drawn on top by ::before instead. */
 .cmap-frame{border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.35), 0 0 34px rgba(0,242,255,.1);}
@@ -701,7 +687,6 @@ html:not(.js) .cmap,.cmap[hidden]{display:none;}
 .coverage-search input::placeholder{color:#8391ab;}
 .coverage-search input:focus{border-color:var(--accent);background:rgba(6,182,212,.06);}
 .zone-status{min-height:1.5em;margin-top:10px;text-align:center;font-size:.9rem;color:#9fb0c7;}
-html:not(.js) .coverage-tools,html:not(.js) .coverage-more{display:none;}
 .zone-grid{
   list-style:none;display:grid;gap:12px;max-width:1100px;margin:0 auto;
   grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
@@ -804,7 +789,6 @@ html:not(.js) .coverage-tools,html:not(.js) .coverage-more{display:none;}
 }
 .copy-btn:hover{background:rgba(6,182,212,.2);}
 .copy-btn.is-done{color:#86efac;border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.1);}
-html:not(.js) .copy-btn{display:none;}
 .pm-link{display:inline-block;margin-top:14px;color:#22d3ee;font-weight:600;font-size:.94rem;}
 
 /* ===== About ===== */
@@ -911,8 +895,6 @@ html:not(.js) .copy-btn{display:none;}
 .form-note{margin:8px 0 22px;color:#a9b3c4;font-size:.95rem;}
 .nojs-note{display:none;margin-top:10px;color:#cbd5e1;}
 .nojs-note a,.form-status a{color:#22d3ee;}
-html:not(.js) .nojs-note{display:block;}
-html:not(.js) .wa-form,html:not(.js) .form-note{display:none;}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px;}
 @media (max-width:600px){.form-grid{grid-template-columns:1fr;}}
 .form-group{display:flex;flex-direction:column;gap:7px;min-width:0;border:0;}
@@ -1067,13 +1049,15 @@ html:not(.js) .wa-form,html:not(.js) .form-note{display:none;}
    every element below is simply visible and static. Only transform and opacity are animated. */
 
 /* Desktop: the hero holds while the cube docks into the rail tile (the page's one peak). */
-@media (min-width:1024px){
-  html.motion .hero{
+/* Media query, not html.motion: the hero has its final height from the first paint (no layout shift
+   when the script starts). Without JS, css/nojs.css puts the plain hero back. */
+@media (min-width:1024px) and (prefers-reduced-motion:no-preference){
+  .hero{
     height:140vh;
     /* same look as the 100vh original: explicit radius instead of the (now taller) box's corner */
     background:radial-gradient(circle 113vh at 50% 20vh, #152042 0%, #0b1020 60%, #05070f 100%);
   }
-  html.motion .hero-sticky{position:sticky;top:0;height:100vh;min-height:0;}
+  .hero-sticky{position:sticky;top:0;height:100vh;min-height:0;}
   /* Only while docking: the cube flies over the glass header and into the rail tile. */
   .hero.is-lifted .hero-sticky{z-index:760;}
   .hero.is-lifted .hero-particles{clip-path:inset(var(--header-h) 0 0 0);}
