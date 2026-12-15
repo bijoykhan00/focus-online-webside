@@ -257,7 +257,8 @@
         spin += (front - spin) * Math.min(1, dt * 9 * e);     // pulled home harder as it docks
       }
       const bob = Math.sin(now / 2000) * 12 * (1 - e);
-      const tilt = (-8 + Math.sin(now / 2600) * 14) * (1 - e);
+      // Always looking a little down onto the cube, so the top face and its cyan edges stay in view while it spins.
+      const tilt = (-20 + Math.sin(now / 2600) * 6) * (1 - e);
       cube.style.transform = `translate3d(0,${bob.toFixed(2)}px,0) rotateX(${tilt.toFixed(2)}deg) rotateY(${spin.toFixed(2)}deg)`;
 
       if (desktop) {
