@@ -327,11 +327,30 @@
       }, delay + 1200);
     };
     if (reduce || !('IntersectionObserver' in window)) { els.forEach(done); return; }
+    // Ripple grids (Team): the cards that arrive together spread out from the first of them,
+    // one step per row + column, so the wave starts on screen instead of waiting on rows above.
+    function ripple(batch) {
+      const groups = new Map();
+      for (const el of batch) {
+        const grid = el.parentElement;
+        if (grid && grid.hasAttribute('data-ripple')) groups.set(grid, [...(groups.get(grid) || []), el]);
+      }
+      groups.forEach((cards, grid) => {
+        const step = parseInt(grid.dataset.ripple, 10) || 80;
+        // Row and column from layout (offsetTop ignores the reveal transform), so centred rows work too.
+        const kids = [...grid.children];
+        const tops = [...new Set(kids.map((k) => k.offsetTop))];
+        const dist = cards.map((el) => tops.indexOf(el.offsetTop) + kids.filter((k) => k.offsetTop === el.offsetTop).indexOf(el));
+        const first = Math.min(...dist);
+        cards.forEach((el, k) => el.style.setProperty('--d', `${(dist[k] - first) * step}ms`));
+      });
+    }
     const io = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        io.unobserve(entry.target);
-        done(entry.target);
+      const batch = entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target);
+      ripple(batch);
+      for (const el of batch) {
+        io.unobserve(el);
+        done(el);
       }
     }, { rootMargin: '0px 0px -10% 0px', threshold: 0.15 });
     els.forEach((el) => io.observe(el));

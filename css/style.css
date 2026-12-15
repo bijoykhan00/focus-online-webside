@@ -735,6 +735,47 @@ html:not(.js) .copy-btn{display:none;}
 .about-stats .stat-label{letter-spacing:.08em;}
 @media (max-width:480px){.about-stats li{padding:16px 8px;}}
 
+/* ===== Team ===== */
+/* 4 / 3 / 2 columns; grid-auto-rows:1fr gives every card the height of the tallest one. */
+.staff-grid{
+  list-style:none;display:grid;gap:22px;max-width:1200px;margin:0 auto;
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;
+}
+/* Tablet and desktop use a double-density grid (each card spans 2 tracks), so a short last row can be
+   centred by starting it one track in, whatever the number of people. */
+@media (min-width:640px){
+  .staff-grid{grid-template-columns:repeat(6,minmax(0,1fr));}
+  .staff-card{grid-column:span 2;}
+  .staff-card:nth-child(3n+1):nth-last-child(2){grid-column:2 / span 2;}
+  .staff-card:nth-child(3n+1):last-child{grid-column:3 / span 2;}
+}
+@media (min-width:1024px){
+  .staff-grid{grid-template-columns:repeat(8,minmax(0,1fr));}
+  .staff-card:nth-child(3n+1):nth-last-child(2),.staff-card:nth-child(3n+1):last-child{grid-column:span 2;}
+  .staff-card:nth-child(4n+1):nth-last-child(3){grid-column:2 / span 2;}
+  .staff-card:nth-child(4n+1):nth-last-child(2){grid-column:3 / span 2;}
+  .staff-card:nth-child(4n+1):last-child{grid-column:4 / span 2;}
+}
+.staff-card{display:flex;flex-direction:column;align-items:center;text-align:center;padding:28px 18px 24px;}
+.staff-photo{
+  position:relative;flex:none;
+  width:112px;height:112px;margin-bottom:16px;border-radius:50%;padding:3px;
+  border:1.5px solid rgba(0,242,255,.7);
+  background:linear-gradient(145deg,rgba(11,61,85,.9),rgba(6,11,24,.94));
+  box-shadow:0 0 18px rgba(0,242,255,.16), 0 8px 20px rgba(0,0,0,.35);
+}
+.staff-photo picture{display:contents;}
+.staff-photo img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;}
+.ceramic-card .staff-name{font-size:1.02rem;line-height:1.3;}
+.ceramic-card .staff-role{margin-top:6px;font-size:.88rem;line-height:1.45;color:#a9b3c4;overflow-wrap:anywhere;hyphens:auto;}
+@media (max-width:639.98px){
+  .staff-grid{gap:14px;}
+  .staff-card{padding:20px 12px 18px;border-radius:18px;}
+  .staff-photo{width:88px;height:88px;margin-bottom:12px;}
+  .ceramic-card .staff-name{font-size:.95rem;}
+  .ceramic-card .staff-role{font-size:.82rem;}
+}
+
 /* ===== Reviews ===== */
 .reviews{background:linear-gradient(180deg,#0d1428,#0b1020);border-top:1px solid rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.06);}
 .review{
@@ -977,6 +1018,15 @@ html.motion .reveal--zoom{transform:scale(.88);}
   html.motion .reveal--fan{transform:translate3d(0,40px,0) scale(.97);}
   html.motion .reveal--slide{transform:translate3d(-28px,0,0);}
 }
+/* Team: cards ripple out from the first card (delay = row + column, set from JS) and each photo
+   ring sends one soft wave outward as its card lands. */
+html.motion .reveal--ripple{transform:translate3d(0,18px,0) scale(.86);}
+html.motion .reveal--ripple .staff-photo::after{
+  content:"";position:absolute;inset:-2px;border-radius:50%;
+  border:1.5px solid var(--neon-cyan);opacity:0;pointer-events:none;
+}
+html.motion .reveal--ripple.is-in .staff-photo::after{animation:staffWave 1.1s var(--ease-out) var(--d,0ms) both;}
+@keyframes staffWave{from{opacity:.75;transform:scale(1);}to{opacity:0;transform:scale(1.5);}}
 html.motion .reveal.is-in{opacity:1;transform:none;}
 /* Coverage zones fade in row by row the first time the list is reached */
 html.motion .zone-grid.rows-pending .zone{opacity:0;}
