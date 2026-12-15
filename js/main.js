@@ -305,11 +305,13 @@
 
   /* ===== Reveals: once per element, staggered, never re-hidden on scroll-up ===== */
   function initReveals() {
-    // Pricing fans out from the middle card: each card knows its distance from the centre.
-    document.querySelectorAll('.reveal--fan').forEach((el, i, all) => {
-      const off = i - (all.length - 1) / 2;
-      el.style.setProperty('--off', String(off));
-      el.style.setProperty('--d', `${Math.abs(off) * 90}ms`);
+    // Pricing fans out from the middle of each row of four: each card knows its distance from that centre.
+    document.querySelectorAll('[data-fan]').forEach((grid) => {
+      grid.querySelectorAll(':scope > .reveal--fan').forEach((el, i) => {
+        const off = (i % 4) - 1.5;
+        el.style.setProperty('--off', String(off));
+        el.style.setProperty('--d', `${Math.abs(off) * 90}ms`);
+      });
     });
     document.querySelectorAll('[data-stagger]').forEach((group) => {
       const step = parseInt(group.dataset.stagger, 10) || 80;

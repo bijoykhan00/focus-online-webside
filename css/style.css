@@ -478,10 +478,14 @@ section{padding:clamp(56px,8vw,90px) 6vw;position:relative;scroll-margin-top:var
 .svc-link:hover{background:rgba(6,182,212,.16);border-color:var(--accent);}
 
 /* ===== Pricing ===== */
+/* 8 plans: 4 + 4 on desktop, 2 per row on tablets, one column on phones. Cards in a row share the
+   row height (grid stretch) and the Order button sits at the bottom (margin-top:auto). */
 .pricing-grid{
   display:grid;gap:20px;max-width:1240px;margin:0 auto;align-items:stretch;
-  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  grid-template-columns:minmax(0,1fr);
 }
+@media (min-width:600px){.pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media (min-width:1200px){.pricing-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
 .price-card{
   position:relative;display:flex;flex-direction:column;
   border-radius:22px;overflow:hidden;
@@ -499,6 +503,11 @@ section{padding:clamp(56px,8vw,90px) 6vw;position:relative;scroll-margin-top:var
   padding:4px 10px;border-radius:999px;
   background:#6d28d9;color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.1em;   /* 7:1 (accent2 was 4.2:1) */
 }
+.plan-tag{
+  position:absolute;top:14px;right:14px;
+  padding:4px 10px;border-radius:999px;
+  background:#0e7490;color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.08em;   /* 5.4:1 */
+}
 .price-top{padding:26px 22px 20px;background:linear-gradient(135deg,rgba(6,182,212,.16),rgba(139,92,246,.12));border-bottom:1px solid rgba(255,255,255,.07);}
 .plan-name{font-size:.85rem;font-weight:800;letter-spacing:.16em;color:#a5f3fc;}
 .speed{margin-top:6px;font-size:2.6rem;font-weight:800;line-height:1;color:#f1f5f9;}
@@ -509,7 +518,15 @@ section{padding:clamp(56px,8vw,90px) 6vw;position:relative;scroll-margin-top:var
 .price-features{list-style:none;margin:14px 0 22px;display:grid;gap:9px;color:#cbd5e1;font-size:.94rem;}
 .price-features li{display:flex;gap:9px;align-items:baseline;}
 .price-features li::before{content:"✓";color:#22d3ee;font-weight:800;flex:none;}
+/* Per-service speeds: label left, value right, thin dividers */
+.price-rows{margin:0 0 22px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.06);}
+.price-row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:.88rem;border-bottom:1px dashed rgba(255,255,255,.08);}
+.price-row:last-child{border-bottom:0;}
+.price-row dt{color:#9fb0c7;}
+.price-row dd{font-weight:700;color:#f1f5f9;font-variant-numeric:tabular-nums;text-align:right;}
+.price-row dd.is-unl{color:#67e8f9;}
 .price-select{margin-top:auto;width:100%;}
+.btn-primary .ico--wa{fill:var(--navy);}
 
 /* ===== Coverage ===== */
 .coverage{
